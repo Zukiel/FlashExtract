@@ -138,6 +138,12 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final inputStyle = TextStyle(
+      fontSize: isMobile ? 16 : 14,
+      color: AppColors.ink,
+    );
+
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -188,10 +194,10 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 26),
                 TextField(
                   controller: _usernameController,
-                  autofocus: true,
+                  autofocus: !isMobile,
                   enabled: !_submitting,
                   textInputAction: TextInputAction.next,
-                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                  style: inputStyle,
                   onChanged: (_) {
                     if (_errorMessage != null) {
                       setState(() => _errorMessage = null);
@@ -210,7 +216,7 @@ class _LoginPageState extends State<LoginPage> {
                   textInputAction: _isSignUp
                       ? TextInputAction.next
                       : TextInputAction.done,
-                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                  style: inputStyle,
                   onChanged: (_) {
                     if (_errorMessage != null) {
                       setState(() => _errorMessage = null);
@@ -244,10 +250,7 @@ class _LoginPageState extends State<LoginPage> {
                     obscureText: _obscureConfirmPassword,
                     enabled: !_submitting,
                     textInputAction: TextInputAction.done,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppColors.ink,
-                    ),
+                    style: inputStyle,
                     onChanged: (_) {
                       if (_errorMessage != null) {
                         setState(() => _errorMessage = null);

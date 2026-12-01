@@ -300,13 +300,14 @@ class _EditableDeckNameFieldState extends State<_EditableDeckNameField> {
 
   @override
   Widget build(BuildContext context) {
+    final mobile = MediaQuery.sizeOf(context).width < 600;
     return TextField(
       controller: _controller,
       focusNode: _focusNode,
       textAlign: TextAlign.center,
       textInputAction: TextInputAction.done,
-      style: const TextStyle(
-        fontSize: 12,
+      style: TextStyle(
+        fontSize: mobile ? 16 : 12,
         fontWeight: FontWeight.w500,
         color: AppColors.ink,
       ),

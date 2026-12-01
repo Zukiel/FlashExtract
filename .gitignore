@@ -16,6 +16,7 @@ ios/*
 linux/*
 macos/*
 web/*
+!web/index.html
 windows/*
 .metadata
 analysis_options.yaml

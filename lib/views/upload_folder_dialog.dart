@@ -161,20 +161,28 @@ class _UploadFolderAssignmentDialogState
   @override
   Widget build(BuildContext context) {
     final fileEntries = _remainingFiles.entries.toList();
+    final screenSize = MediaQuery.sizeOf(context);
+    final compact = screenSize.width < 700;
 
     return Dialog(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      insetPadding: const EdgeInsets.all(24),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 24,
+        vertical: compact ? 12 : 24,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: const BorderSide(color: AppColors.border),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 780, maxHeight: 460),
+        constraints: BoxConstraints(
+          maxWidth: 780,
+          maxHeight: compact ? screenSize.height * 0.94 : 460,
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(compact ? 16 : 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -188,6 +196,8 @@ class _UploadFolderAssignmentDialogState
                           fileEntries.length > 1
                               ? 'Organize Uploaded Files (${fileEntries.length})'
                               : 'Organize Uploaded File',
+                          maxLines: compact ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
@@ -197,7 +207,11 @@ class _UploadFolderAssignmentDialogState
                         const SizedBox(height: 2),
                         Text(
                           _statusHint ??
-                              'Drag the file on the left and drop it onto a deck on the right.',
+                              (compact
+                                  ? 'Drag a file above and drop it onto a deck below.'
+                                  : 'Drag the file on the left and drop it onto a deck on the right.'),
+                          maxLines: compact ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
@@ -215,229 +229,242 @@ class _UploadFolderAssignmentDialogState
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: compact ? 12 : 18),
               const Divider(height: 1, color: AppColors.border),
-              const SizedBox(height: 18),
+              SizedBox(height: compact ? 12 : 18),
               Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Left side: uploaded file(s)
-                    Expanded(
-                      flex: 5,
-                      child: Column(
+                child: compact
+                    ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'UPLOADED FILE',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textTertiary,
-                              letterSpacing: 1.0,
+                          Expanded(
+                            flex: 5,
+                            child: _buildUploadedFileSection(
+                              fileEntries,
+                              compact: true,
                             ),
                           ),
                           const SizedBox(height: 12),
                           Expanded(
-                            child: ListView.separated(
-                              itemCount: fileEntries.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 12),
-                              itemBuilder: (context, index) {
-                                final entry = fileEntries[index];
-                                return _DraggableUploadedFileCard(
-                                  fileName: entry.key,
-                                  cardCount: entry.value.length,
-                                  enabled: !_saving,
-                                );
-                              },
-                            ),
+                            flex: 7,
+                            child: _buildFolderSection(compact: true),
                           ),
                         ],
-                      ),
-                    ),
-                    // Vertical separating line
-                    const SizedBox(width: 20),
-                    Container(width: 1, color: AppColors.border),
-                    const SizedBox(width: 20),
-                    // Right side: available decks + New Deck button
-                    Expanded(
-                      flex: 7,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
-                            children: [
-                              const Text(
-                                'DECKS',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textTertiary,
-                                  letterSpacing: 1.0,
-                                ),
-                              ),
-                              const Spacer(),
-                              OutlinedButton.icon(
-                                onPressed: _saving
-                                    ? null
-                                    : () {
-                                        setState(() {
-                                          _creatingNewFolder =
-                                              !_creatingNewFolder;
-                                          _statusHint = null;
-                                        });
-                                      },
-                                icon: Icon(
-                                  _creatingNewFolder
-                                      ? Icons.close
-                                      : Icons.style_outlined,
-                                  size: 16,
-                                ),
-                                label: Text(
-                                  _creatingNewFolder ? 'Cancel' : 'New Deck',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.ink,
-                                  side: const BorderSide(
-                                    color: AppColors.border,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (_creatingNewFolder) ...[
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextField(
-                                    controller: _newFolderController,
-                                    autofocus: true,
-                                    enabled: !_saving,
-                                    style: const TextStyle(fontSize: 13),
-                                    onSubmitted: (_) =>
-                                        _handleCreateNewFolderAndPlace(),
-                                    decoration: InputDecoration(
-                                      hintText: 'New deck name...',
-                                      hintStyle: const TextStyle(
-                                        color: AppColors.textTertiary,
-                                        fontSize: 13,
-                                      ),
-                                      isDense: true,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 11,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(
-                                          color: AppColors.border,
-                                        ),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(
-                                          color: AppColors.ink,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                FilledButton(
-                                  onPressed: _saving
-                                      ? null
-                                      : _handleCreateNewFolderAndPlace,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.ink,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 11,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Create & Place',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          const SizedBox(height: 12),
                           Expanded(
-                            child: _folders.isEmpty
-                                ? const Center(
-                                    child: Text(
-                                      'No decks yet. Click "New Deck" above to create one and place your file.',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  )
-                                : GridView.builder(
-                                    itemCount: _folders.length,
-                                    gridDelegate:
-                                        const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
-                                      crossAxisSpacing: 12,
-                                      mainAxisSpacing: 12,
-                                      childAspectRatio: 1.55,
-                                    ),
-                                    itemBuilder: (context, index) {
-                                      final folder = _folders[index];
-                                      return _FolderDropTargetCard(
-                                        folder: folder,
-                                        cardCount: widget.getFolderCardCount(
-                                          folder.id,
-                                        ),
-                                        enabled: !_saving,
-                                        onFileDropped: (fileName) =>
-                                            _handleDropOnFolder(
-                                          fileName,
-                                          folder,
-                                        ),
-                                        onTapWithoutDrag: () {
-                                          setState(() {
-                                            _statusHint =
-                                                'Drag the file card on the left and drop it onto "${folder.name}".';
-                                          });
-                                        },
-                                      );
-                                    },
-                                  ),
+                            flex: 5,
+                            child: _buildUploadedFileSection(
+                              fileEntries,
+                              compact: false,
+                            ),
+                          ),
+                          const SizedBox(width: 20),
+                          Container(width: 1, color: AppColors.border),
+                          const SizedBox(width: 20),
+                          Expanded(
+                            flex: 7,
+                            child: _buildFolderSection(compact: false),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildUploadedFileSection(
+    List<MapEntry<String, List<Flashcard>>> fileEntries, {
+    required bool compact,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'UPLOADED FILE',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textTertiary,
+            letterSpacing: 1.0,
+          ),
+        ),
+        SizedBox(height: compact ? 8 : 12),
+        Expanded(
+          child: ListView.separated(
+            scrollDirection: compact ? Axis.horizontal : Axis.vertical,
+            itemCount: fileEntries.length,
+            separatorBuilder: (_, _) =>
+                SizedBox(width: compact ? 12 : 0, height: compact ? 0 : 12),
+            itemBuilder: (context, index) {
+              final entry = fileEntries[index];
+              final card = _DraggableUploadedFileCard(
+                fileName: entry.key,
+                cardCount: entry.value.length,
+                enabled: !_saving,
+                compact: compact,
+              );
+              return compact ? SizedBox(width: 190, child: card) : card;
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFolderSection({required bool compact}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text(
+              'DECKS',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textTertiary,
+                letterSpacing: 1.0,
+              ),
+            ),
+            const Spacer(),
+            OutlinedButton.icon(
+              onPressed: _saving
+                  ? null
+                  : () {
+                      setState(() {
+                        _creatingNewFolder = !_creatingNewFolder;
+                        _statusHint = null;
+                      });
+                    },
+              icon: Icon(
+                _creatingNewFolder ? Icons.close : Icons.style_outlined,
+                size: 16,
+              ),
+              label: Text(
+                _creatingNewFolder ? 'Cancel' : 'New Deck',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.ink,
+                side: const BorderSide(color: AppColors.border),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_creatingNewFolder) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _newFolderController,
+                  autofocus: true,
+                  enabled: !_saving,
+                  style: TextStyle(fontSize: compact ? 16 : 13),
+                  onSubmitted: (_) => _handleCreateNewFolderAndPlace(),
+                  decoration: InputDecoration(
+                    hintText: 'New deck name...',
+                    hintStyle: TextStyle(
+                      color: AppColors.textTertiary,
+                      fontSize: compact ? 16 : 13,
+                    ),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.ink),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _saving ? null : _handleCreateNewFolderAndPlace,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.ink,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text(
+                  'Create & Place',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
+        Expanded(
+          child: _folders.isEmpty
+              ? const Center(
+                  child: Text(
+                    'No decks yet. Click "New Deck" above to create one and place your file.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                )
+              : GridView.builder(
+                  itemCount: _folders.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: compact ? 1 : 1.55,
+                  ),
+                  itemBuilder: (context, index) {
+                    final folder = _folders[index];
+                    return _FolderDropTargetCard(
+                      folder: folder,
+                      cardCount: widget.getFolderCardCount(folder.id),
+                      enabled: !_saving,
+                      onFileDropped: (fileName) =>
+                          _handleDropOnFolder(fileName, folder),
+                      onTapWithoutDrag: () {
+                        setState(() {
+                          _statusHint = compact
+                              ? 'Drag a file above and drop it onto "${folder.name}".'
+                              : 'Drag the file card on the left and drop it onto "${folder.name}".';
+                        });
+                      },
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }
@@ -446,11 +473,13 @@ class _DraggableUploadedFileCard extends StatelessWidget {
   final String fileName;
   final int cardCount;
   final bool enabled;
+  final bool compact;
 
   const _DraggableUploadedFileCard({
     required this.fileName,
     required this.cardCount,
     required this.enabled,
+    required this.compact,
   });
 
   @override
@@ -459,7 +488,7 @@ class _DraggableUploadedFileCard extends StatelessWidget {
       return Opacity(
         opacity: dimmed ? 0.45 : 1.0,
         child: Container(
-          padding: const EdgeInsets.all(18),
+          padding: EdgeInsets.all(compact ? 12 : 18),
           decoration: BoxDecoration(
             color: AppColors.paper,
             borderRadius: BorderRadius.circular(18),
@@ -469,8 +498,8 @@ class _DraggableUploadedFileCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: compact ? 40 : 48,
+                height: compact ? 40 : 48,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -482,10 +511,10 @@ class _DraggableUploadedFileCard extends StatelessWidget {
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 6 : 12),
               Text(
                 fileName,
-                maxLines: 2,
+                maxLines: compact ? 1 : 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -494,7 +523,7 @@ class _DraggableUploadedFileCard extends StatelessWidget {
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: compact ? 4 : 6),
               Text(
                 '$cardCount${cardCount == 1 ? 'flashcard' : 'flashcards'}',
                 style: const TextStyle(
@@ -502,10 +531,10 @@ class _DraggableUploadedFileCard extends StatelessWidget {
                   color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: compact ? 8 : 14),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 6 : 10,
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
@@ -513,14 +542,18 @@ class _DraggableUploadedFileCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColors.paperBorder),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.drag_indicator, size: 14, color: AppColors.ink),
-                    SizedBox(width: 4),
+                    Icon(
+                      Icons.drag_indicator,
+                      size: compact ? 12 : 14,
+                      color: AppColors.ink,
+                    ),
+                    const SizedBox(width: 4),
                     Text(
-                      'Drag to deck',
-                      style: TextStyle(
+                      compact ? 'Drag' : 'Drag to deck',
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: AppColors.ink,
@@ -645,11 +678,8 @@ class _FolderDropTargetCard extends StatelessWidget {
                       : '$cardCount${cardCount == 1 ? 'card' : 'cards'}',
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight:
-                        isHovering ? FontWeight.w600 : FontWeight.w400,
-                    color: isHovering
-                        ? AppColors.ink
-                        : AppColors.textTertiary,
+                    fontWeight: isHovering ? FontWeight.w600 : FontWeight.w400,
+                    color: isHovering ? AppColors.ink : AppColors.textTertiary,
                   ),
                 ),
               ],
