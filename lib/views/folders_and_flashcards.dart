@@ -1,196 +1,27 @@
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:flutter/material.dart';
 
+import '../models/flashcard.dart';
+import '../models/study_folder.dart';
 import 'theme.dart';
 
-enum FolderSortOption {
-  mostRecent,
-  cardCount,
-  alphabetical,
-}
-
-enum CardDifficulty {
-  none,
-  blue,
-  pink,
-}
-
-class FlashcardItem {
-  final String id;
-  String question;
-  String answer;
-  String? folderId;
-  String sourceFileName;
-  CardDifficulty difficulty;
-  bool isMastered;
-  int repetitions;
-  double easeFactor;
-  int intervalDays;
-  DateTime nextReviewDate;
-
-  final bool? exportedOwnerDifficult;
-
-  DateTime updatedAt;
-
-  FlashcardItem({
-    required this.id,
-    required this.question,
-    required this.answer,
-    required this.sourceFileName,
-    this.folderId,
-    this.difficulty = CardDifficulty.none,
-    this.isMastered = false,
-    this.repetitions = 0,
-    this.easeFactor = 2.5,
-    this.intervalDays = 0,
-    DateTime? nextReviewDate,
-    this.exportedOwnerDifficult,
-    DateTime? updatedAt,
-  }) : nextReviewDate = nextReviewDate ?? DateTime.now(),
-       updatedAt = updatedAt ?? DateTime.now();
-
-  Map<String, dynamic> toFirestore() {
-    return {
-      'question': question,
-      'answer': answer,
-      'folderId': folderId,
-      'sourceFileName': sourceFileName,
-      'difficulty': difficulty.name,
-      'isMastered': isMastered,
-      ...reviewScheduleToFirestore(),
-      'exportedOwnerDifficult': exportedOwnerDifficult,
-      'updatedAt': Timestamp.fromDate(updatedAt),
-    };
-  }
-
-  Map<String, dynamic> reviewScheduleToFirestore() {
-    return {
-      'repetitions': repetitions,
-      'easeFactor': easeFactor,
-      'intervalDays': intervalDays,
-      'nextReviewDate': Timestamp.fromDate(nextReviewDate),
-    };
-  }
-
-  void resetReviewSchedule() {
-    repetitions = 0;
-    easeFactor = 2.5;
-    intervalDays = 0;
-    nextReviewDate = DateTime.now();
-  }
-
-  factory FlashcardItem.fromFirestore(DocumentSnapshot doc) {
-    final data = (doc.data() as Map<String, dynamic>?) ?? {};
-    final diffName = (data['difficulty'] ?? 'none').toString();
-    final parsedDifficulty = CardDifficulty.values.firstWhere(
-      (e) => e.name == diffName,
-      orElse: () => CardDifficulty.none,
-    );
-    final rawUpdated = data['updatedAt'];
-    final updatedAt = rawUpdated is Timestamp
-      ? rawUpdated.toDate()
-      : DateTime.now();
-    final rawNextReviewDate = data['nextReviewDate'];
-    final nextReviewDate = rawNextReviewDate is Timestamp
-        ? rawNextReviewDate.toDate()
-        : DateTime.now();
-
-    return FlashcardItem(
-      id: doc.id,
-      question: (data['question'] ?? '').toString(),
-      answer: (data['answer'] ?? '').toString(),
-      folderId: data['folderId'] as String?,
-      sourceFileName: (data['sourceFileName'] ?? 'Imported Deck').toString(),
-      difficulty: parsedDifficulty,
-      isMastered: (data['isMastered'] as bool?) ?? false,
-      repetitions: (data['repetitions'] as num?)?.toInt() ?? 0,
-      easeFactor: (data['easeFactor'] as num?)?.toDouble() ?? 2.5,
-      intervalDays: (data['intervalDays'] as num?)?.toInt() ?? 0,
-      nextReviewDate: nextReviewDate,
-      exportedOwnerDifficult: data['exportedOwnerDifficult'] as bool?,
-      updatedAt: updatedAt,
-    );
-  }
-
-  Map<String, dynamic> toExportJson({required bool includeOwnerDifficult}) {
-    return {
-      'id': id,
-      'question': question,
-      'answer': answer,
-      'sourceFileName': sourceFileName,
-      'difficulty': difficulty.name,
-      if (includeOwnerDifficult)
-        'exportedOwnerDifficult': difficulty == CardDifficulty.pink,
-    };
-  }
-
-  factory FlashcardItem.fromImportJson(
-    Map<String, dynamic> json, {
-    required String targetFolderId,
-  }) {
-    return FlashcardItem(
-      id: '${DateTime.now().microsecondsSinceEpoch}_${json['id'] ?? ''}',
-      question: (json['question'] ?? '').toString(),
-      answer: (json['answer'] ?? '').toString(),
-      sourceFileName: (json['sourceFileName'] ?? 'Imported Deck').toString(),
-      folderId: targetFolderId,
-      difficulty: CardDifficulty.none,
-      isMastered: false,
-      exportedOwnerDifficult: json['exportedOwnerDifficult'] as bool?,
-    );
-  }
-}
-
-class StudyFolder {
-  final String id;
-  String name;
-  DateTime lastOpenedAt;
-
-  StudyFolder({
-    required this.id,
-    required this.name,
-    DateTime? lastOpenedAt,
-  }) : lastOpenedAt = lastOpenedAt ?? DateTime.now();
-
-  Map<String, dynamic> toFirestore() {
-    return {
-      'name': name,
-      'lastOpenedAt': Timestamp.fromDate(lastOpenedAt),
-    };
-  }
-
-  factory StudyFolder.fromFirestore(DocumentSnapshot doc) {
-    final data = (doc.data() as Map<String, dynamic>?) ?? {};
-    final rawOpened = data['lastOpenedAt'];
-    final lastOpened = rawOpened is Timestamp
-        ? rawOpened.toDate()
-        : DateTime.now();
-
-    return StudyFolder(
-      id: doc.id,
-      name: (data['name'] ?? 'Untitled Folder').toString(),
-      lastOpenedAt: lastOpened,
-    );
-  }
-}
+enum FolderSortOption { mostRecent, cardCount, alphabetical }
 
 class ExportFolderTab extends StatefulWidget {
   final List<StudyFolder> folders;
-  final List<FlashcardItem> cards;
+  final List<Flashcard> cards;
 
-  const ExportFolderTab({
-    required this.folders,
-    required this.cards,
-  });
+  const ExportFolderTab({required this.folders, required this.cards});
 
   @override
   State<ExportFolderTab> createState() => ExportFolderTabState();
 }
 
 class ExportFolderTabState extends State<ExportFolderTab> {
-  late String _selectedFolderId =
-      widget.folders.isNotEmpty ? widget.folders.first.id : '';
+  late String _selectedFolderId = widget.folders.isNotEmpty
+      ? widget.folders.first.id
+      : '';
   bool _includeOwnerDifficult = true;
 
   @override
@@ -214,8 +45,10 @@ class ExportFolderTabState extends State<ExportFolderTab> {
       'folderName': folder.name,
       'includesOwnerDifficult': _includeOwnerDifficult,
       'cards': deck
-          .map((c) =>
-              c.toExportJson(includeOwnerDifficult: _includeOwnerDifficult))
+          .map(
+            (c) =>
+                c.toExportJson(includeOwnerDifficult: _includeOwnerDifficult),
+          )
           .toList(),
     });
 
@@ -230,8 +63,10 @@ class ExportFolderTabState extends State<ExportFolderTab> {
                   value: folder.id,
                   isExpanded: true,
                   items: widget.folders
-                      .map((f) =>
-                          DropdownMenuItem(value: f.id, child: Text(f.name)))
+                      .map(
+                        (f) =>
+                            DropdownMenuItem(value: f.id, child: Text(f.name)),
+                      )
                       .toList(),
                   onChanged: (v) {
                     if (v != null) setState(() => _selectedFolderId = v);
@@ -346,8 +181,7 @@ class ImportFolderTabState extends State<ImportFolderTab> {
                       if (!mounted) return;
                       setState(() {
                         _importing = false;
-                        _statusMessage =
-                            err ?? 'Folder imported successfully!';
+                        _statusMessage = err ?? 'Folder imported successfully!';
                       });
                     },
               child: Text(_importing ? 'Importing...' : 'Import Folder'),

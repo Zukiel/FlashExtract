@@ -7,7 +7,7 @@ import '../models/flashcard.dart';
 /// 2 - Incorrect response; where the correct one seemed easy to recall
 /// 1 - Incorrect response; the correct one remembered
 /// 0 - Complete blackout
-/// 
+///
 class SpacedRepetitionService {
   static Flashcard processReview(Flashcard card, int rating) {
     assert(rating >= 0 && rating <= 5, 'Rating must be between 0 and 5');
@@ -33,8 +33,9 @@ class SpacedRepetitionService {
     }
 
     // Calculate new Ease Factor formula: EF' = EF + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
-    newEaseFactor = newEaseFactor + (0.1 - (5 - rating) * (0.08 + (5 - rating) * 0.02));
-    
+    newEaseFactor =
+        newEaseFactor + (0.1 - (5 - rating) * (0.08 + (5 - rating) * 0.02));
+
     // Minimum boundary for Ease Factor in SM-2 is 1.3
     if (newEaseFactor < 1.3) {
       newEaseFactor = 1.3;

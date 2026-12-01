@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 
 typedef AuthHandler = Future<String?> Function(
-    String username, String password);
+  String username,
+  String password,
+);
 
 enum AuthAction { login, signUp }
 
@@ -90,10 +92,10 @@ class _AuthDialogState extends State<AuthDialog>
     final targetBox =
         targetKey.currentContext?.findRenderObject() as RenderBox?;
     if (cardBox == null || targetBox == null) return;
-    final cardCenter =
-        cardBox.localToGlobal(cardBox.size.center(Offset.zero));
-    final targetCenter =
-        targetBox.localToGlobal(targetBox.size.center(Offset.zero));
+    final cardCenter = cardBox.localToGlobal(cardBox.size.center(Offset.zero));
+    final targetCenter = targetBox.localToGlobal(
+      targetBox.size.center(Offset.zero),
+    );
 
     setState(() {
       _activeAction = action;
@@ -107,8 +109,9 @@ class _AuthDialogState extends State<AuthDialog>
     await _fly.forward(from: 0);
     if (!mounted) return;
 
-    final handler =
-        action == AuthAction.login ? widget.onLogin : widget.onSignUp;
+    final handler = action == AuthAction.login
+        ? widget.onLogin
+        : widget.onSignUp;
     final error = await handler(username, password);
     if (!mounted) return;
 
@@ -159,8 +162,11 @@ class _AuthDialogState extends State<AuthDialog>
                       color: AppColors.easyTint,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.person_outline,
-                        size: 40, color: AppColors.easy),
+                    child: const Icon(
+                      Icons.person_outline,
+                      size: 40,
+                      color: AppColors.easy,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
@@ -244,10 +250,12 @@ class _AuthDialogState extends State<AuthDialog>
       animation: _fly,
       builder: (context, _) {
         final v = _fly.value;
-        final compress =
-            Curves.easeOutCubic.transform((v / 0.5).clamp(0.0, 1.0).toDouble());
-        final travel = Curves.easeInCubic
-            .transform(((v - 0.35) / 0.65).clamp(0.0, 1.0).toDouble());
+        final compress = Curves.easeOutCubic.transform(
+          (v / 0.5).clamp(0.0, 1.0).toDouble(),
+        );
+        final travel = Curves.easeInCubic.transform(
+          ((v - 0.35) / 0.65).clamp(0.0, 1.0).toDouble(),
+        );
 
         final sx = 1.0 - 0.78 * compress - 0.14 * travel;
         final sy = 1.0 - 0.60 * compress - 0.30 * travel;
@@ -281,15 +289,15 @@ class _AuthDialogState extends State<AuthDialog>
     required double travel,
   }) {
     Widget face({bool dim = false}) => Opacity(
-          opacity: dim ? 0.4 : 1.0,
-          child: _CardFace(
-            contentOpacity: contentOpacity,
-            fileOpacity: fileOpacity,
-            sx: sx,
-            sy: sy,
-            travel: travel,
-          ),
-        );
+      opacity: dim ? 0.4 : 1.0,
+      child: _CardFace(
+        contentOpacity: contentOpacity,
+        fileOpacity: fileOpacity,
+        sx: sx,
+        sy: sy,
+        travel: travel,
+      ),
+    );
 
     return Stack(
       key: _cardKey,
@@ -328,12 +336,15 @@ class _AuthDialogState extends State<AuthDialog>
     );
   }
 
-  Widget _field(TextEditingController controller, String hint,
-      {bool obscure = false}) {
+  Widget _field(
+    TextEditingController controller,
+    String hint, {
+    bool obscure = false,
+  }) {
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: color, width: width),
-        );
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
     return TextField(
       controller: controller,
@@ -353,8 +364,10 @@ class _AuthDialogState extends State<AuthDialog>
         filled: true,
         fillColor: Colors.white,
         isDense: true,
-        contentPadding:
-            const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 14,
+          horizontal: 12,
+        ),
         border: border(AppColors.border, 1),
         enabledBorder: border(AppColors.border, 1),
         disabledBorder: border(AppColors.border, 1),
@@ -406,8 +419,7 @@ class _AuthDialogState extends State<AuthDialog>
                 ),
                 child: CustomPaint(
                   painter: _DashedBorderPainter(
-                    color:
-                        highlighted ? AppColors.ink : AppColors.borderStrong,
+                    color: highlighted ? AppColors.ink : AppColors.borderStrong,
                     radius: 16,
                     strokeWidth: highlighted ? 1.5 : 1,
                   ),
@@ -504,13 +516,18 @@ class _CardFace extends StatelessWidget {
                     strokeWidth: 1,
                   ),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.drag_indicator,
-                            size: 14, color: AppColors.ink),
+                        Icon(
+                          Icons.drag_indicator,
+                          size: 14,
+                          color: AppColors.ink,
+                        ),
                         SizedBox(width: 4),
                         Text(
                           'Drag Me',
@@ -535,8 +552,11 @@ class _CardFace extends StatelessWidget {
                 transform: Matrix4.diagonal3Values(1 / sx, 1 / sy, 1),
                 child: Transform.scale(
                   scale: 1.0 - 0.5 * travel,
-                  child: const Icon(Icons.description_outlined,
-                      size: 34, color: AppColors.ink),
+                  child: const Icon(
+                    Icons.description_outlined,
+                    size: 34,
+                    color: AppColors.ink,
+                  ),
                 ),
               ),
             ),
@@ -576,8 +596,11 @@ class _FileFeedback extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.description_outlined,
-                  size: 30, color: AppColors.ink),
+              const Icon(
+                Icons.description_outlined,
+                size: 30,
+                color: AppColors.ink,
+              ),
               const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -609,15 +632,11 @@ class _DashedBorderPainter extends CustomPainter {
   final Color color;
   final double radius;
   final double strokeWidth;
-  final double dash;
-  final double gap;
 
   const _DashedBorderPainter({
     required this.color,
     required this.radius,
     this.strokeWidth = 1,
-    this.dash = 6,
-    this.gap = 4,
   });
 
   @override
@@ -635,9 +654,9 @@ class _DashedBorderPainter extends CustomPainter {
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
-        final end = (distance + dash).clamp(0.0, metric.length).toDouble();
+        final end = (distance + 6).clamp(0.0, metric.length).toDouble();
         canvas.drawPath(metric.extractPath(distance, end), paint);
-        distance = end + gap;
+        distance = end + 4;
       }
     }
   }
