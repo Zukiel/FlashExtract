@@ -7,22 +7,387 @@ import '../models/flashcard.dart';
 import '../models/study_folder.dart';
 import 'theme.dart';
 
-class TopHeaderBar extends StatelessWidget {
-  final String selectedLang;
-  final VoidCallback onLogoTap;
-  final ValueChanged<String?> onLangChanged;
-  final VoidCallback onSignUpTap;
+class LoginPage extends StatefulWidget {
+  final Future<String?> Function(String username, String password) onLogin;
+  final Future<String?> Function(String username, String password) onSignUp;
 
-  final String? signedInUser;
-  final VoidCallback? onSignOutTap;
+  const LoginPage({
+    super.key,
+    required this.onLogin,
+    required this.onSignUp,
+  });
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
+
+  bool _isSignUp = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  bool _submitting = false;
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  void _toggleMode() {
+    if (_submitting) return;
+    setState(() {
+      _isSignUp = !_isSignUp;
+      _errorMessage = null;
+      _confirmPasswordController.clear();
+    });
+  }
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+
+    if (username.isEmpty || password.isEmpty) {
+      setState(() => _errorMessage = 'Please enter your username and password.');
+      return;
+    }
+
+    if (_isSignUp) {
+      if (username.length < 3) {
+        setState(
+          () => _errorMessage = 'Username must be at least 3 characters.',
+        );
+        return;
+      }
+      if (password.length < 6) {
+        setState(
+          () => _errorMessage = 'Password must be at least 6 characters.',
+        );
+        return;
+      }
+      if (password != _confirmPasswordController.text) {
+        setState(() => _errorMessage = 'Passwords do not match.');
+        return;
+      }
+    }
+
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+    });
+
+    final error = _isSignUp
+        ? await widget.onSignUp(username, password)
+        : await widget.onLogin(username, password);
+    if (!mounted) return;
+
+    setState(() {
+      _submitting = false;
+      _errorMessage = error;
+    });
+  }
+
+  InputDecoration _fieldDecoration({
+    required String label,
+    required IconData prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(
+        prefixIcon,
+        size: 18,
+        color: AppColors.textSecondary,
+      ),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: Colors.white,
+      labelStyle: const TextStyle(
+        fontSize: 13,
+        color: AppColors.textSecondary,
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 14,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: AppColors.ink,
+          width: 1.5,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(28, 34, 28, 24),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Icon(
+                    Icons.person_outline_rounded,
+                    size: 34,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'FlashExtract',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.3,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _isSignUp ? 'Create an account' : 'Sign in to continue',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 26),
+                TextField(
+                  controller: _usernameController,
+                  autofocus: true,
+                  enabled: !_submitting,
+                  textInputAction: TextInputAction.next,
+                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                  onChanged: (_) {
+                    if (_errorMessage != null) {
+                      setState(() => _errorMessage = null);
+                    }
+                  },
+                  decoration: _fieldDecoration(
+                    label: 'Username',
+                    prefixIcon: Icons.person_outline,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
+                  enabled: !_submitting,
+                  textInputAction: _isSignUp
+                      ? TextInputAction.next
+                      : TextInputAction.done,
+                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                  onChanged: (_) {
+                    if (_errorMessage != null) {
+                      setState(() => _errorMessage = null);
+                    }
+                  },
+                  onSubmitted: _isSignUp ? null : (_) => _submit(),
+                  decoration: _fieldDecoration(
+                    label: 'Password',
+                    prefixIcon: Icons.lock_outline,
+                    suffixIcon: IconButton(
+                      tooltip: _obscurePassword
+                          ? 'Show password'
+                          : 'Hide password',
+                      onPressed: () {
+                        setState(() => _obscurePassword = !_obscurePassword);
+                      },
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+                if (_isSignUp) ...[
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _confirmPasswordController,
+                    obscureText: _obscureConfirmPassword,
+                    enabled: !_submitting,
+                    textInputAction: TextInputAction.done,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.ink,
+                    ),
+                    onChanged: (_) {
+                      if (_errorMessage != null) {
+                        setState(() => _errorMessage = null);
+                      }
+                    },
+                    onSubmitted: (_) => _submit(),
+                    decoration: _fieldDecoration(
+                      label: 'Confirm Password',
+                      prefixIcon: Icons.lock_outline,
+                      suffixIcon: IconButton(
+                        tooltip: _obscureConfirmPassword
+                            ? 'Show password'
+                            : 'Hide password',
+                        onPressed: () {
+                          setState(
+                            () => _obscureConfirmPassword =
+                                !_obscureConfirmPassword,
+                          );
+                        },
+                        icon: Icon(
+                          _obscureConfirmPassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 18,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: FilledButton(
+                    onPressed: _submitting ? null : _submit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.ink,
+                      disabledBackgroundColor:
+                          AppColors.ink.withValues(alpha: 0.7),
+                      foregroundColor: Colors.white,
+                      disabledForegroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _submitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            _isSignUp ? 'Sign Up' : 'Sign In',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      _isSignUp
+                          ? 'Already have an account?'
+                          : 'Don\'t have an account?',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _submitting ? null : _toggleMode,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.ink,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 4,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        _isSignUp ? 'Sign in' : 'Sign up',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class TopHeaderBar extends StatelessWidget {
+  final VoidCallback onLogoTap;
+  final String signedInUser;
+  final VoidCallback onSignOutTap;
 
   const TopHeaderBar({
-    required this.selectedLang,
+    super.key,
     required this.onLogoTap,
-    required this.onLangChanged,
-    required this.onSignUpTap,
-    this.signedInUser,
-    this.onSignOutTap,
+    required this.signedInUser,
+    required this.onSignOutTap,
   });
 
   @override
@@ -60,106 +425,56 @@ class TopHeaderBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: selectedLang,
-              isDense: true,
-              icon: const Icon(Icons.keyboard_arrow_down, size: 18),
-              iconEnabledColor: AppColors.textSecondary,
-              dropdownColor: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceAlt,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              signedInUser.isEmpty ? '' : signedInUser[0].toUpperCase(),
               style: const TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
               ),
-              items: const [
-                'EN',
-                'ES',
-                'FIL',
-              ].map((l) => DropdownMenuItem(value: l, child: Text(l))).toList(),
-              onChanged: onLangChanged,
             ),
           ),
-          const SizedBox(width: 16),
-          if (signedInUser == null)
-            ElevatedButton(
-              onPressed: onSignUpTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.ink,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+          const SizedBox(width: 8),
+          Text(
+            signedInUser,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 14),
+          OutlinedButton(
+            onPressed: onSignOutTap,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.ink,
+              side: const BorderSide(color: AppColors.border),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 8,
               ),
-              child: const Text(
-                'SIGN UP',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            )
-          else ...[
-            Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceAlt,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                signedInUser!.isEmpty ? '' : signedInUser![0].toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
               ),
             ),
-            const SizedBox(width: 8),
-            Text(
-              signedInUser!,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+            child: const Text(
+              'SIGN OUT',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.8,
               ),
             ),
-            const SizedBox(width: 14),
-            OutlinedButton(
-              onPressed: onSignOutTap,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.border),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: const Text(
-                'SIGN OUT',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ),
-          ],
+          ),
         ],
       ),
     );
@@ -167,9 +482,18 @@ class TopHeaderBar extends StatelessWidget {
 }
 
 class MainHomeBody extends StatelessWidget {
-  final VoidCallback onDropOrUploadTap;
+  final VoidCallback onUploadTap;
+  final bool isUploading;
+  final double uploadProgress;
+  final String uploadStatus;
 
-  const MainHomeBody({required this.onDropOrUploadTap});
+  const MainHomeBody({
+    super.key,
+    required this.onUploadTap,
+    this.isUploading = false,
+    this.uploadProgress = 0.0,
+    this.uploadStatus = '',
+  });
 
   static const String tagline = 'Extract what matters. Remember it longer.';
 
@@ -199,84 +523,119 @@ class MainHomeBody extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: 32),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: SizedBox(
-                height: 150,
-                width: double.infinity,
-                child: InkWell(
-                  onTap: onDropOrUploadTap,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(
-                              'Drop a file or ',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'upload',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  SizedBox(width: 6),
-                                  Icon(
-                                    Icons.upload_outlined,
-                                    size: 14,
-                                    color: AppColors.ink,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            'Generated flashcards appear under their source filename in the sidebar',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textTertiary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+            const SizedBox(height: 28),
+            FilledButton.icon(
+              onPressed: isUploading ? null : onUploadTap,
+              icon: isUploading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.upload_outlined, size: 18),
+              label: Text(
+                isUploading ? 'Uploading...' : 'Upload File',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.ink,
+                disabledBackgroundColor: AppColors.ink.withValues(alpha: 0.7),
+                foregroundColor: Colors.white,
+                disabledForegroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
             ),
+            if (isUploading) ...[
+              const SizedBox(height: 22),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                      begin: 0,
+                      end: uploadProgress.clamp(0.0, 1.0),
+                    ),
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  uploadStatus.isEmpty
+                                      ? 'Uploading file...'
+                                      : uploadStatus,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${(value * 100).round()}%',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: value,
+                              minHeight: 6,
+                              backgroundColor: AppColors.border,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: 14),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 360),
+                child: const Text(
+                  'Upload a PDF to generate flashcards and organize them into a deck',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -298,8 +657,6 @@ class LearningProgressPanel extends StatelessWidget {
   final double progressPercent;
   final String primaryLabel;
   final VoidCallback onPrimaryTap;
-  final VoidCallback onSaveProgressTap;
-  final VoidCallback onResetTap;
 
   const LearningProgressPanel({
     super.key,
@@ -308,8 +665,6 @@ class LearningProgressPanel extends StatelessWidget {
     required this.progressPercent,
     required this.primaryLabel,
     required this.onPrimaryTap,
-    required this.onSaveProgressTap,
-    required this.onResetTap,
   });
 
   @override
@@ -353,15 +708,6 @@ class LearningProgressPanel extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'Reset progress',
-                onPressed: onResetTap,
-                icon: const Icon(
-                  Icons.restart_alt,
-                  size: 18,
-                  color: AppColors.textTertiary,
-                ),
-              ),
               const SizedBox(width: 6),
               SizedBox(
                 width: 44,
@@ -400,19 +746,9 @@ class LearningProgressPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _PanelButton(label: primaryLabel, onTap: onPrimaryTap),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _PanelButton(
-                  label: 'Save Progress',
-                  onTap: onSaveProgressTap,
-                ),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: _PanelButton(label: primaryLabel, onTap: onPrimaryTap),
           ),
         ],
       ),
@@ -453,11 +789,7 @@ class FolderContentBody extends StatelessWidget {
 
   final List<Flashcard> cards;
   final String? activeCardId;
-  final bool showExportedOwnerDifficulties;
-  final VoidCallback onToggleExportedOwnerDifficulties;
   final VoidCallback onViewAllTap;
-  final VoidCallback onSaveProgressTap;
-  final VoidCallback onResetTap;
   final ValueChanged<String> onSelectCard;
   final ValueChanged<String> onCardToggleMastered;
 
@@ -468,19 +800,13 @@ class FolderContentBody extends StatelessWidget {
     required this.progressPercent,
     required this.cards,
     required this.activeCardId,
-    required this.showExportedOwnerDifficulties,
-    required this.onToggleExportedOwnerDifficulties,
     required this.onViewAllTap,
-    required this.onSaveProgressTap,
-    required this.onResetTap,
     required this.onSelectCard,
     required this.onCardToggleMastered,
   });
 
   @override
   Widget build(BuildContext context) {
-    final hasExportedFlags = cards.any((c) => c.exportedOwnerDifficult != null);
-
     return Column(
       children: [
         Padding(
@@ -491,39 +817,13 @@ class FolderContentBody extends StatelessWidget {
             progressPercent: progressPercent,
             primaryLabel: 'View All',
             onPrimaryTap: onViewAllTap,
-            onSaveProgressTap: onSaveProgressTap,
-            onResetTap: onResetTap,
           ),
         ),
-        if (hasExportedFlags)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline, size: 15),
-                const SizedBox(width: 6),
-                const Text(
-                  'Imported owner difficulty available',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text(
-                    'Show Owner Hard',
-                    style: TextStyle(fontSize: 11),
-                  ),
-                  selected: showExportedOwnerDifficulties,
-                  onSelected: (_) => onToggleExportedOwnerDifficulties(),
-                ),
-              ],
-            ),
-          ),
         Expanded(
           child: FlashcardCarousel(
             key: ValueKey(cards.map((c) => c.id).join(',')),
             cards: cards,
             activeCardId: activeCardId,
-            showExportedOwnerDifficulties: showExportedOwnerDifficulties,
             onSelectCard: onSelectCard,
             onCardToggleMastered: onCardToggleMastered,
           ),
@@ -536,7 +836,6 @@ class FolderContentBody extends StatelessWidget {
 class FlashcardCarousel extends StatefulWidget {
   final List<Flashcard> cards;
   final String? activeCardId;
-  final bool showExportedOwnerDifficulties;
   final ValueChanged<String> onSelectCard;
   final ValueChanged<String> onCardToggleMastered;
 
@@ -544,7 +843,6 @@ class FlashcardCarousel extends StatefulWidget {
     super.key,
     required this.cards,
     required this.activeCardId,
-    required this.showExportedOwnerDifficulties,
     required this.onSelectCard,
     required this.onCardToggleMastered,
   });
@@ -652,8 +950,6 @@ class _FlashcardCarouselState extends State<FlashcardCarousel> {
                 index: index,
                 total: widget.cards.length,
                 card: card,
-                showExportedOwnerDifficulties:
-                    widget.showExportedOwnerDifficulties,
                 onSelect: () => widget.onSelectCard(card.id),
                 onToggleMastered: () => widget.onCardToggleMastered(card.id),
               );
@@ -670,7 +966,6 @@ class _CarouselPage extends StatefulWidget {
   final int index;
   final int total;
   final Flashcard card;
-  final bool showExportedOwnerDifficulties;
   final VoidCallback onSelect;
   final VoidCallback onToggleMastered;
 
@@ -679,7 +974,6 @@ class _CarouselPage extends StatefulWidget {
     required this.index,
     required this.total,
     required this.card,
-    required this.showExportedOwnerDifficulties,
     required this.onSelect,
     required this.onToggleMastered,
   });
@@ -702,13 +996,11 @@ class _CarouselPageState extends State<_CarouselPage> {
             widget.controller.position.haveDimensions) {
           page = widget.controller.page ?? page;
         }
-        // 0 = this card is centred, 1 = a full page away.
         final distance = (page - widget.index).abs().clamp(0.0, 1.0).toDouble();
         final isCurrent = distance < 0.5;
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            // Neighbours are a little shorter than the current card.
             final inset = constraints.maxHeight * 0.04 * distance;
             return Padding(
               padding: EdgeInsets.fromLTRB(22, 14 + inset, 22, 14 + inset),
@@ -826,10 +1118,7 @@ class FolderTileViewBody extends StatelessWidget {
   final List<Flashcard> cards;
   final double progressPercent;
   final Set<String> revealedCardIds;
-  final bool showExportedOwnerDifficulties;
   final VoidCallback onBackToSingleView;
-  final VoidCallback onSaveProgressTap;
-  final VoidCallback onResetTap;
   final ValueChanged<String> onToggleSingleCardAnswer;
   final ValueChanged<Flashcard> onEditCard;
   final ValueChanged<String> onDeleteCard;
@@ -842,10 +1131,7 @@ class FolderTileViewBody extends StatelessWidget {
     required this.cards,
     required this.progressPercent,
     required this.revealedCardIds,
-    required this.showExportedOwnerDifficulties,
     required this.onBackToSingleView,
-    required this.onSaveProgressTap,
-    required this.onResetTap,
     required this.onToggleSingleCardAnswer,
     required this.onEditCard,
     required this.onDeleteCard,
@@ -865,8 +1151,6 @@ class FolderTileViewBody extends StatelessWidget {
             progressPercent: progressPercent,
             primaryLabel: 'Start Practice',
             onPrimaryTap: onBackToSingleView,
-            onSaveProgressTap: onSaveProgressTap,
-            onResetTap: onResetTap,
           ),
           const SizedBox(height: 16),
           Row(
@@ -913,7 +1197,6 @@ class FolderTileViewBody extends StatelessWidget {
                 card: card,
                 isAnswerVisible: isRevealed,
                 showNumberBadge: false,
-                showExportedOwnerDifficulties: showExportedOwnerDifficulties,
                 onToggleAnswer: () => onToggleSingleCardAnswer(card.id),
                 onEdit: () => onEditCard(card),
                 onDelete: () => onDeleteCard(card.id),
@@ -932,7 +1215,6 @@ class TileFlashcard extends StatelessWidget {
   final Flashcard card;
   final bool isAnswerVisible;
   final bool showNumberBadge;
-  final bool showExportedOwnerDifficulties;
   final VoidCallback onToggleAnswer;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -944,7 +1226,6 @@ class TileFlashcard extends StatelessWidget {
     required this.card,
     required this.isAnswerVisible,
     required this.showNumberBadge,
-    required this.showExportedOwnerDifficulties,
     required this.onToggleAnswer,
     required this.onEdit,
     required this.onDelete,
@@ -952,7 +1233,7 @@ class TileFlashcard extends StatelessWidget {
   });
 
   static const Duration _duration = Duration(milliseconds: 280);
-  static const double _overlap = 18; // how far the answer tucks behind
+  static const double _overlap = 18;
 
   @override
   Widget build(BuildContext context) {
@@ -986,8 +1267,9 @@ class TileFlashcard extends StatelessWidget {
                         12,
                         10,
                       ),
-                      decoration: _whiteCardDecoration(radius: 16)
-                          .copyWith(color: AppColors.surface),
+                      decoration: _whiteCardDecoration(
+                        radius: 16,
+                      ).copyWith(color: AppColors.surface),
                       child: Column(
                         children: [
                           Row(
