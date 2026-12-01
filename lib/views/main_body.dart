@@ -1,6 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import '../models/flashcard.dart';
@@ -109,7 +109,8 @@ class _LoginPageState extends State<LoginPage> {
       ),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.surfaceElevated,
+      hoverColor: AppColors.surfaceHighlight,
       labelStyle: const TextStyle(
         fontSize: 13,
         color: AppColors.textSecondary,
@@ -120,17 +121,17 @@ class _LoginPageState extends State<LoginPage> {
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: const BorderSide(color: AppColors.borderStrong),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: const BorderSide(color: AppColors.borderStrong),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(
-          color: AppColors.ink,
-          width: 1.5,
+          color: AppColors.accentBorder,
+          width: 1.6,
         ),
       ),
     );
@@ -138,12 +139,6 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
-    final inputStyle = TextStyle(
-      fontSize: isMobile ? 16 : 14,
-      color: AppColors.ink,
-    );
-
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -154,7 +149,14 @@ class _LoginPageState extends State<LoginPage> {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: AppColors.borderStrong),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.accentBorder.withValues(alpha: 0.10),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -163,9 +165,12 @@ class _LoginPageState extends State<LoginPage> {
                   width: 68,
                   height: 68,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.accentMuted,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(
+                      color: AppColors.accentBorder,
+                      width: 1.5,
+                    ),
                   ),
                   child: const Icon(
                     Icons.person_outline_rounded,
@@ -174,14 +179,34 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'FlashExtract',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.3,
-                    color: AppColors.ink,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: AppColors.accent,
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(color: AppColors.accentBorder),
+                      ),
+                      child: const Icon(
+                        Icons.bolt,
+                        size: 16,
+                        color: AppColors.onAccent,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'FlashExtract',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.3,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -194,10 +219,10 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 26),
                 TextField(
                   controller: _usernameController,
-                  autofocus: !isMobile,
+                  autofocus: true,
                   enabled: !_submitting,
                   textInputAction: TextInputAction.next,
-                  style: inputStyle,
+                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
                   onChanged: (_) {
                     if (_errorMessage != null) {
                       setState(() => _errorMessage = null);
@@ -216,7 +241,7 @@ class _LoginPageState extends State<LoginPage> {
                   textInputAction: _isSignUp
                       ? TextInputAction.next
                       : TextInputAction.done,
-                  style: inputStyle,
+                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
                   onChanged: (_) {
                     if (_errorMessage != null) {
                       setState(() => _errorMessage = null);
@@ -250,7 +275,10 @@ class _LoginPageState extends State<LoginPage> {
                     obscureText: _obscureConfirmPassword,
                     enabled: !_submitting,
                     textInputAction: TextInputAction.done,
-                    style: inputStyle,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.ink,
+                    ),
                     onChanged: (_) {
                       if (_errorMessage != null) {
                         setState(() => _errorMessage = null);
@@ -290,16 +318,18 @@ class _LoginPageState extends State<LoginPage> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: const Color(0xFFFDECEB),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFECACA)),
+                      border: Border.all(
+                        color: const Color(0xFFF3B8B4),
+                      ),
                     ),
                     child: Text(
                       _errorMessage!,
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFFB91C1C),
+                        color: AppColors.error,
                       ),
                     ),
                   ),
@@ -310,30 +340,20 @@ class _LoginPageState extends State<LoginPage> {
                   height: 46,
                   child: FilledButton(
                     onPressed: _submitting ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.ink,
-                      disabledBackgroundColor:
-                          AppColors.ink.withValues(alpha: 0.7),
-                      foregroundColor: Colors.white,
-                      disabledForegroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
                     child: _submitting
                         ? const SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: AppColors.onAccent,
                             ),
                           )
                         : Text(
                             _isSignUp ? 'Sign Up' : 'Sign In',
                             style: const TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                   ),
@@ -354,7 +374,7 @@ class _LoginPageState extends State<LoginPage> {
                     TextButton(
                       onPressed: _submitting ? null : _toggleMode,
                       style: TextButton.styleFrom(
-                        foregroundColor: AppColors.ink,
+                        foregroundColor: AppColors.accentInk,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
                           vertical: 4,
@@ -366,7 +386,7 @@ class _LoginPageState extends State<LoginPage> {
                         _isSignUp ? 'Sign in' : 'Sign up',
                         style: const TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -381,136 +401,130 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-class TopHeaderBar extends StatelessWidget {
+class TopHeaderBar extends StatefulWidget {
   final VoidCallback onLogoTap;
   final String signedInUser;
   final VoidCallback onSignOutTap;
-  final VoidCallback? onMenuTap;
 
   const TopHeaderBar({
     super.key,
     required this.onLogoTap,
     required this.signedInUser,
     required this.onSignOutTap,
-    this.onMenuTap,
   });
 
   @override
+  State<TopHeaderBar> createState() => _TopHeaderBarState();
+}
+
+class _TopHeaderBarState extends State<TopHeaderBar> {
+  bool _logoHovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 420;
-        final showBrandText = constraints.maxWidth >= 340;
-        final showUserName = constraints.maxWidth >= 500;
-        return Container(
-          height: 56,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 24),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(bottom: BorderSide(color: AppColors.border)),
-          ),
-          child: Row(
-            children: [
-              if (onMenuTap != null)
-                IconButton(
-                  onPressed: onMenuTap,
-                  tooltip: 'Open navigation',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.menu),
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _logoHovered = true),
+            onExit: (_) => setState(() => _logoHovered = false),
+            child: GestureDetector(
+              onTap: widget.onLogoTap,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+                decoration: BoxDecoration(
+                  color: _logoHovered
+                      ? AppColors.accentMuted
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: _logoHovered
+                        ? AppColors.accentBorder
+                        : Colors.transparent,
+                  ),
                 ),
-              InkWell(
-                onTap: onLogoTap,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 6,
-                    horizontal: 2,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.bolt, size: 20, color: AppColors.ink),
-                      if (showBrandText) ...[
-                        const SizedBox(width: 6),
-                        const Text(
-                          'FlashExtract',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                            letterSpacing: -0.2,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: _logoHovered
+                            ? AppColors.accentHover
+                            : AppColors.accent,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: AppColors.accentBorder),
+                      ),
+                      child: const Icon(
+                        Icons.bolt,
+                        size: 14,
+                        color: AppColors.onAccent,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'FlashExtract',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        letterSpacing: -0.2,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Spacer(),
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceAlt,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  signedInUser.isEmpty ? '' : signedInUser[0].toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (showUserName) ...[
-                const SizedBox(width: 8),
-                Text(
-                  signedInUser,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-              SizedBox(width: compact ? 4 : 14),
-              if (compact)
-                IconButton(
-                  onPressed: onSignOutTap,
-                  tooltip: 'Sign out',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.logout, size: 19),
-                )
-              else
-                OutlinedButton(
-                  onPressed: onSignOutTap,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.ink,
-                    side: const BorderSide(color: AppColors.border),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    'SIGN OUT',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
-        );
-      },
+          const Spacer(),
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.accentMuted,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.accentBorder),
+            ),
+            child: Text(
+              widget.signedInUser.isEmpty
+                  ? ''
+                  : widget.signedInUser[0].toUpperCase(),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            widget.signedInUser,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 14),
+          MatteToggleButton(
+            label: 'SIGN OUT',
+            onTap: widget.onSignOutTap,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            borderRadius: 10,
+            fontSize: 11,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -533,19 +547,44 @@ class MainHomeBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 600;
     return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.all(compact ? 20 : 36),
+        padding: const EdgeInsets.all(36),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppColors.accentMuted,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.accentBorder),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.bolt, size: 14, color: AppColors.accentInk),
+                  SizedBox(width: 4),
+                  Text(
+                    'AI FLASHCARD WORKSPACE',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.0,
+                      color: AppColors.accentInk,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             const Text(
               'FlashExtract',
               style: TextStyle(
-                fontSize: 32,
+                fontSize: 34,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.8,
+                color: AppColors.ink,
               ),
             ),
             const SizedBox(height: 8),
@@ -559,38 +598,15 @@ class MainHomeBody extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
-            FilledButton.icon(
-              onPressed: isUploading ? null : onUploadTap,
-              icon: isUploading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.upload_outlined, size: 18),
-              label: Text(
-                isUploading ? 'Uploading...' : 'Upload File',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.ink,
-                disabledBackgroundColor: AppColors.ink.withValues(alpha: 0.7),
-                foregroundColor: Colors.white,
-                disabledForegroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 16,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+            MatteToggleButton(
+              label: isUploading ? 'Uploading...' : 'Upload File',
+              icon: isUploading ? Icons.sync : Icons.upload_outlined,
+              isPrimary: true,
+              onTap: isUploading ? null : onUploadTap,
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 15),
+              borderRadius: 12,
+              fontSize: 14,
+              letterSpacing: 0.2,
             ),
             if (isUploading) ...[
               const SizedBox(height: 22),
@@ -601,7 +617,7 @@ class MainHomeBody extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.accentBorder),
                   ),
                   child: TweenAnimationBuilder<double>(
                     tween: Tween<double>(
@@ -635,8 +651,8 @@ class MainHomeBody extends StatelessWidget {
                                 '${(value * 100).round()}%',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.accentInk,
                                 ),
                               ),
                             ],
@@ -647,8 +663,8 @@ class MainHomeBody extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: value,
                               minHeight: 6,
-                              backgroundColor: AppColors.border,
-                              color: AppColors.ink,
+                              backgroundColor: AppColors.surfaceAlt,
+                              color: AppColors.accent,
                             ),
                           ),
                         ],
@@ -676,14 +692,6 @@ class MainHomeBody extends StatelessWidget {
       ),
     );
   }
-}
-
-BoxDecoration _whiteCardDecoration({double radius = 12}) {
-  return BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: AppColors.border),
-  );
 }
 
 class LearningProgressPanel extends StatelessWidget {
@@ -728,6 +736,7 @@ class LearningProgressPanel extends StatelessWidget {
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.2,
+                        color: AppColors.ink,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -753,16 +762,17 @@ class LearningProgressPanel extends StatelessWidget {
                     SizedBox.expand(
                       child: CircularProgressIndicator(
                         value: clamped,
-                        strokeWidth: 2.5,
-                        backgroundColor: AppColors.border,
-                        color: AppColors.ink,
+                        strokeWidth: 3.0,
+                        backgroundColor: AppColors.surfaceAlt,
+                        color: AppColors.accent,
                       ),
                     ),
                     Text(
                       '${progressPercent.round()}%',
                       style: const TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
                       ),
                     ),
                   ],
@@ -775,43 +785,24 @@ class LearningProgressPanel extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: clamped,
-              minHeight: 4,
-              backgroundColor: AppColors.border,
-              color: AppColors.ink,
+              minHeight: 5,
+              backgroundColor: AppColors.surfaceAlt,
+              color: AppColors.accent,
             ),
           ),
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            child: _PanelButton(label: primaryLabel, onTap: onPrimaryTap),
+            child: MatteToggleButton(
+              label: primaryLabel,
+              onTap: onPrimaryTap,
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              borderRadius: 12,
+              fontSize: 13,
+              letterSpacing: 0.2,
+            ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PanelButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _PanelButton({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: onTap,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.ink,
-        elevation: 0,
-        padding: EdgeInsets.zero,
-        side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -842,47 +833,34 @@ class FolderContentBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 600;
-        final cardIds = cards.map((c) => c.id).join(',');
-        return Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                compact ? 12 : 24,
-                compact ? 12 : 18,
-                compact ? 12 : 24,
-                0,
-              ),
-              child: LearningProgressPanel(
-                folderName: folder.name,
-                totalCardCount: totalCardCount,
-                progressPercent: progressPercent,
-                primaryLabel: 'View All',
-                onPrimaryTap: onViewAllTap,
-              ),
-            ),
-            Expanded(
-              child: FlashcardCarousel(
-                key: ValueKey('$cardIds-$compact'),
-                viewportFraction: compact ? 0.9 : 0.66,
-                cards: cards,
-                activeCardId: activeCardId,
-                onSelectCard: onSelectCard,
-                onCardToggleMastered: onCardToggleMastered,
-              ),
-            ),
-          ],
-        );
-      },
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
+          child: LearningProgressPanel(
+            folderName: folder.name,
+            totalCardCount: totalCardCount,
+            progressPercent: progressPercent,
+            primaryLabel: 'View All',
+            onPrimaryTap: onViewAllTap,
+          ),
+        ),
+        Expanded(
+          child: FlashcardCarousel(
+            key: ValueKey(cards.map((c) => c.id).join(',')),
+            cards: cards,
+            activeCardId: activeCardId,
+            onSelectCard: onSelectCard,
+            onCardToggleMastered: onCardToggleMastered,
+          ),
+        ),
+      ],
     );
   }
 }
 
 class FlashcardCarousel extends StatefulWidget {
   final List<Flashcard> cards;
-  final double viewportFraction;
   final String? activeCardId;
   final ValueChanged<String> onSelectCard;
   final ValueChanged<String> onCardToggleMastered;
@@ -890,7 +868,6 @@ class FlashcardCarousel extends StatefulWidget {
   const FlashcardCarousel({
     super.key,
     required this.cards,
-    this.viewportFraction = 0.66,
     required this.activeCardId,
     required this.onSelectCard,
     required this.onCardToggleMastered,
@@ -901,6 +878,7 @@ class FlashcardCarousel extends StatefulWidget {
 }
 
 class _FlashcardCarouselState extends State<FlashcardCarousel> {
+  static const double _viewportFraction = 0.66;
   static const Duration _slideDuration = Duration(milliseconds: 420);
 
   late final PageController _controller;
@@ -917,7 +895,7 @@ class _FlashcardCarouselState extends State<FlashcardCarousel> {
     super.initState();
     _controller = PageController(
       initialPage: _indexOfActive(),
-      viewportFraction: widget.viewportFraction,
+      viewportFraction: _viewportFraction,
     );
   }
 
@@ -966,7 +944,12 @@ class _FlashcardCarouselState extends State<FlashcardCarousel> {
   @override
   Widget build(BuildContext context) {
     if (widget.cards.isEmpty) {
-      return const Center(child: Text('No cards match the current filter.'));
+      return const Center(
+        child: Text(
+          'No cards in this deck yet.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+      );
     }
 
     return CallbackShortcuts(
@@ -1032,6 +1015,7 @@ class _CarouselPage extends StatefulWidget {
 
 class _CarouselPageState extends State<_CarouselPage> {
   bool _showAnswer = false;
+  bool _cardHovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -1071,90 +1055,237 @@ class _CarouselPageState extends State<_CarouselPage> {
 
   Widget _buildCard() {
     final card = widget.card;
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: _whiteCardDecoration(radius: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Spacer(),
-              Text(
-                '${widget.index + 1} / ${widget.total}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textTertiary,
-                ),
-              ),
-              const Spacer(),
-            ],
+    return MouseRegion(
+      onEnter: (_) => setState(() => _cardHovered = true),
+      onExit: (_) => setState(() => _cardHovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: _showAnswer
+              ? AppColors.accentMuted
+              : _cardHovered
+                  ? AppColors.surfaceHighlight
+                  : AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: (_showAnswer || _cardHovered)
+                ? AppColors.accentBorder
+                : AppColors.borderStrong,
+            width: (_showAnswer || _cardHovered) ? 1.4 : 1.0,
           ),
-          const SizedBox(height: 28),
-          Expanded(
-            child: InkWell(
-              onTap: () => setState(() => _showAnswer = !_showAnswer),
-              borderRadius: BorderRadius.circular(12),
-              child: Center(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  transitionBuilder: (child, animation) {
-                    final turn = Tween(begin: 0.5, end: 1.0).animate(animation);
-                    return ScaleTransition(scale: turn, child: child);
-                  },
-                  child: _showAnswer
-                      ? SingleChildScrollView(
-                          key: const ValueKey('answer'),
-                          child: Text(
-                            card.answer,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              height: 1.55,
-                              color: AppColors.ink,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        )
-                      : Text(
-                          card.question,
-                          key: const ValueKey('question'),
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.3,
-                            height: 1.3,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                ),
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomRight,
-            child: SizedBox(
-              width: 64,
-              height: 64,
-              child: FilledButton(
-                onPressed: widget.onToggleMastered,
-                style: FilledButton.styleFrom(
-                  backgroundColor: card.isMastered
-                      ? AppColors.success
-                      : AppColors.surfaceAlt,
-                  foregroundColor: card.isMastered
-                      ? Colors.white
-                      : AppColors.success,
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+          boxShadow: _cardHovered
+              ? [
+                  BoxShadow(
+                    color: AppColors.accentBorder.withValues(alpha: 0.14),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : const [],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _showAnswer
+                        ? AppColors.accent
+                        : AppColors.surfaceAlt,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _showAnswer
+                          ? AppColors.accentBorder
+                          : AppColors.borderStrong,
+                    ),
+                  ),
+                  child: Text(
+                    _showAnswer ? 'ANSWER' : 'QUESTION',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: _showAnswer
+                          ? AppColors.onAccent
+                          : AppColors.textSecondary,
+                    ),
                   ),
                 ),
-                child: const Icon(Icons.check, size: 34),
+                const Spacer(),
+                Text(
+                  '${widget.index + 1} / ${widget.total}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Expanded(
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _showAnswer = !_showAnswer),
+                  child: Center(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      transitionBuilder: (child, animation) {
+                        final turn =
+                            Tween(begin: 0.5, end: 1.0).animate(animation);
+                        return ScaleTransition(scale: turn, child: child);
+                      },
+                      child: _showAnswer
+                          ? SingleChildScrollView(
+                              key: const ValueKey('answer'),
+                              child: Text(
+                                card.answer,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  height: 1.55,
+                                  color: AppColors.ink,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            )
+                          : Text(
+                              card.question,
+                              key: const ValueKey('question'),
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.3,
+                                height: 1.3,
+                                color: AppColors.ink,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                    ),
+                  ),
+                ),
               ),
             ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  _showAnswer
+                      ? 'Click card to show question'
+                      : 'Click card to flip',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+                const Spacer(),
+                _MasteryToggleButton(
+                  isMastered: card.isMastered,
+                  onTap: widget.onToggleMastered,
+                  size: 60,
+                  iconSize: 30,
+                  borderRadius: 16,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MasteryToggleButton extends StatefulWidget {
+  final bool isMastered;
+  final VoidCallback onTap;
+  final double size;
+  final double iconSize;
+  final double borderRadius;
+
+  const _MasteryToggleButton({
+    required this.isMastered,
+    required this.onTap,
+    required this.size,
+    required this.iconSize,
+    required this.borderRadius,
+  });
+
+  @override
+  State<_MasteryToggleButton> createState() => _MasteryToggleButtonState();
+}
+
+class _MasteryToggleButtonState extends State<_MasteryToggleButton> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = widget.isMastered
+        ? (_pressed
+              ? AppColors.accentPressed
+              : _hovered
+                  ? AppColors.accentHover
+                  : AppColors.accent)
+        : (_pressed
+              ? AppColors.accentMuted
+              : _hovered
+                  ? AppColors.surfaceHighlight
+                  : AppColors.surfaceAlt);
+
+    final fg = widget.isMastered
+        ? AppColors.onAccent
+        : (_hovered ? AppColors.ink : AppColors.textSecondary);
+
+    final border = widget.isMastered
+        ? AppColors.accentBorder
+        : (_hovered ? AppColors.accentBorder : AppColors.borderStrong);
+
+    return Tooltip(
+      message: widget.isMastered ? 'Marked mastered' : 'Mark as mastered',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() {
+          _hovered = false;
+          _pressed = false;
+        }),
+        child: GestureDetector(
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) => setState(() => _pressed = false),
+          onTapCancel: () => setState(() => _pressed = false),
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOutCubic,
+            width: widget.size,
+            height: widget.size,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              border: Border.all(color: border, width: 1.4),
+              boxShadow: (_hovered || widget.isMastered)
+                  ? [
+                      BoxShadow(
+                        color: AppColors.accentBorder.withValues(
+                          alpha: widget.isMastered ? 0.24 : 0.14,
+                        ),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: Icon(Icons.check_rounded, size: widget.iconSize, color: fg),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1188,14 +1319,8 @@ class FolderTileViewBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        compact ? 16 : 24,
-        compact ? 12 : 18,
-        compact ? 16 : 24,
-        24,
-      ),
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1217,7 +1342,7 @@ class FolderTileViewBody extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: AppColors.borderStrong),
                 ),
                 child: Text(
                   'All cards (${cards.length})',
@@ -1232,34 +1357,29 @@ class FolderTileViewBody extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final narrow = constraints.maxWidth < 620;
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: cards.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: narrow ? 1 : 2,
-                  crossAxisSpacing: 24,
-                  mainAxisSpacing: 20,
-                  childAspectRatio: narrow ? 1.65 : 2.1,
-                ),
-                itemBuilder: (context, index) {
-                  final card = cards[index];
-                  final isRevealed = revealedCardIds.contains(card.id);
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: cards.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 24,
+              mainAxisSpacing: 20,
+              childAspectRatio: 2.1,
+            ),
+            itemBuilder: (context, index) {
+              final card = cards[index];
+              final isRevealed = revealedCardIds.contains(card.id);
 
-                  return TileFlashcard(
-                    indexNumber: index + 1,
-                    card: card,
-                    isAnswerVisible: isRevealed,
-                    showNumberBadge: false,
-                    onToggleAnswer: () => onToggleSingleCardAnswer(card.id),
-                    onEdit: () => onEditCard(card),
-                    onDelete: () => onDeleteCard(card.id),
-                    onToggleMastered: () => onCardToggleMastered(card.id),
-                  );
-                },
+              return TileFlashcard(
+                indexNumber: index + 1,
+                card: card,
+                isAnswerVisible: isRevealed,
+                showNumberBadge: false,
+                onToggleAnswer: () => onToggleSingleCardAnswer(card.id),
+                onEdit: () => onEditCard(card),
+                onDelete: () => onDeleteCard(card.id),
+                onToggleMastered: () => onCardToggleMastered(card.id),
               );
             },
           ),
@@ -1269,7 +1389,7 @@ class FolderTileViewBody extends StatelessWidget {
   }
 }
 
-class TileFlashcard extends StatelessWidget {
+class TileFlashcard extends StatefulWidget {
   final int indexNumber;
   final Flashcard card;
   final bool isAnswerVisible;
@@ -1291,11 +1411,22 @@ class TileFlashcard extends StatelessWidget {
     required this.onToggleMastered,
   });
 
+  @override
+  State<TileFlashcard> createState() => _TileFlashcardState();
+}
+
+class _TileFlashcardState extends State<TileFlashcard> {
   static const Duration _duration = Duration(milliseconds: 280);
   static const double _overlap = 18;
 
+  bool _frontHovered = false;
+  bool _answerHovered = false;
+
   @override
   Widget build(BuildContext context) {
+    final card = widget.card;
+    final isAnswerVisible = widget.isAnswerVisible;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final frontWidth =
@@ -1315,81 +1446,103 @@ class TileFlashcard extends StatelessWidget {
                 angle: 0.014,
                 child: AnimatedOpacity(
                   duration: _duration,
-                  opacity: isAnswerVisible ? 1.0 : 0.6,
-                  child: InkWell(
-                    onTap: onToggleAnswer,
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(
-                        _overlap + 12,
-                        10,
-                        12,
-                        10,
-                      ),
-                      decoration: _whiteCardDecoration(
-                        radius: 16,
-                      ).copyWith(color: AppColors.surface),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              if (showNumberBadge)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.ink,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    '$indexNumber',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                  opacity: (isAnswerVisible || _answerHovered) ? 1.0 : 0.85,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    onEnter: (_) => setState(() => _answerHovered = true),
+                    onExit: (_) => setState(() => _answerHovered = false),
+                    child: GestureDetector(
+                      onTap: widget.onToggleAnswer,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.fromLTRB(
+                          _overlap + 12,
+                          10,
+                          12,
+                          10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isAnswerVisible
+                              ? AppColors.accentMuted
+                              : _answerHovered
+                                  ? AppColors.surfaceHighlight
+                                  : AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: (isAnswerVisible || _answerHovered)
+                                ? AppColors.accentBorder
+                                : AppColors.border,
+                            width: (isAnswerVisible || _answerHovered)
+                                ? 1.25
+                                : 1.0,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                if (widget.showNumberBadge)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accent,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      '${widget.indexNumber}',
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.onAccent,
+                                      ),
                                     ),
                                   ),
+                                const Spacer(),
+                                Text(
+                                  'Answer',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: isAnswerVisible
+                                        ? AppColors.accentInk
+                                        : AppColors.textTertiary,
+                                  ),
                                 ),
-                              const Spacer(),
-                              const Text(
-                                'Answer',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textTertiary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 200),
-                                child: isAnswerVisible
-                                    ? Text(
-                                        card.answer,
-                                        key: const ValueKey('answer'),
-                                        maxLines: 5,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          height: 1.4,
-                                          color: AppColors.ink,
+                              ],
+                            ),
+                            Expanded(
+                              child: Center(
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 200),
+                                  child: isAnswerVisible
+                                      ? Text(
+                                          card.answer,
+                                          key: const ValueKey('answer'),
+                                          maxLines: 5,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            height: 1.4,
+                                            color: AppColors.ink,
+                                          ),
+                                        )
+                                      : Icon(
+                                          Icons.visibility_off_outlined,
+                                          key: const ValueKey('hidden'),
+                                          size: 24,
+                                          color: _answerHovered
+                                              ? AppColors.ink
+                                              : AppColors.textTertiary,
                                         ),
-                                      )
-                                    : const Icon(
-                                        Icons.visibility_off_outlined,
-                                        key: ValueKey('hidden'),
-                                        size: 26,
-                                        color: AppColors.textTertiary,
-                                      ),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -1403,78 +1556,91 @@ class TileFlashcard extends StatelessWidget {
               top: 0,
               bottom: 10,
               width: frontWidth,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: _whiteCardDecoration(radius: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Spacer(),
-                        InkWell(
-                          onTap: onEdit,
-                          child: const Icon(
-                            Icons.edit_outlined,
-                            size: 17,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        InkWell(
-                          onTap: onDelete,
-                          child: const Icon(
-                            Icons.delete_outline,
-                            size: 17,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
+              child: MouseRegion(
+                onEnter: (_) => setState(() => _frontHovered = true),
+                onExit: (_) => setState(() => _frontHovered = false),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  transform: Matrix4.translationValues(
+                    0,
+                    _frontHovered ? -2.0 : 0.0,
+                    0,
+                  ),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: _frontHovered
+                        ? AppColors.surfaceHighlight
+                        : AppColors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _frontHovered
+                          ? AppColors.accentBorder
+                          : AppColors.borderStrong,
+                      width: _frontHovered ? 1.3 : 1.0,
                     ),
-                    const SizedBox(height: 6),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    boxShadow: _frontHovered
+                        ? [
+                            BoxShadow(
+                              color: AppColors.accentBorder.withValues(alpha: 0.14),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
+                        : const [],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Expanded(
-                            child: Text(
-                              card.question,
-                              maxLines: 5,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                height: 1.35,
-                              ),
-                            ),
+                          const Spacer(),
+                          MatteIconAction(
+                            icon: Icons.edit_outlined,
+                            tooltip: 'Edit card',
+                            onTap: widget.onEdit,
                           ),
-                          Align(
-                            alignment: Alignment.bottomRight,
-                            child: SizedBox(
-                              width: 48,
-                              height: 48,
-                              child: FilledButton(
-                                onPressed: onToggleMastered,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: card.isMastered
-                                      ? AppColors.success
-                                      : AppColors.surfaceAlt,
-                                  foregroundColor: card.isMastered
-                                      ? Colors.white
-                                      : AppColors.success,
-                                  padding: EdgeInsets.zero,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                child: const Icon(Icons.check, size: 26),
-                              ),
-                            ),
+                          const SizedBox(width: 4),
+                          MatteIconAction(
+                            icon: Icons.delete_outline,
+                            tooltip: 'Delete card',
+                            hoverColor: AppColors.error,
+                            onTap: widget.onDelete,
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                card.question,
+                                maxLines: 5,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.35,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.bottomRight,
+                              child: _MasteryToggleButton(
+                                isMastered: card.isMastered,
+                                onTap: widget.onToggleMastered,
+                                size: 46,
+                                iconSize: 24,
+                                borderRadius: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

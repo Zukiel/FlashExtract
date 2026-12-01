@@ -1,9 +1,10 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/parsed_document.dart';
 import '../services/document_parser/pdf_extraction_service.dart';
+import 'theme.dart';
 
 class PdfUploadCard extends StatefulWidget {
   /// Callback fired when extraction finishes.
@@ -52,35 +53,88 @@ class _PdfUploadCardState extends State<PdfUploadCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
+    final hasFile = _selectedFileName != null;
+
+    return MatteHoverCard(
+      onTap: _isProcessing ? null : _handleUpload,
+      isSelected: hasFile,
+      borderRadius: 18,
+      padding: const EdgeInsets.all(24.0),
+      builder: (context, isHovered) {
+        return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.picture_as_pdf,
-              size: 48,
-              color: Theme.of(context).primaryColor,
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: (hasFile || isHovered)
+                    ? AppColors.accent
+                    : AppColors.accentMuted,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppColors.accentBorder,
+                  width: 1.2,
+                ),
+              ),
+              child: const Icon(
+                Icons.picture_as_pdf_outlined,
+                size: 28,
+                color: AppColors.ink,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
               _selectedFileName ?? 'Upload Lecture PDF or Slides',
-              style: Theme.of(context).textTheme.titleMedium,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+                color: AppColors.ink,
+              ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
-            _isProcessing
-                ? const CircularProgressIndicator()
-                : ElevatedButton.icon(
-                    onPressed: _handleUpload,
-                    icon: const Icon(Icons.upload_file),
-                    label: const Text('Select PDF File'),
-                  ),
+            const SizedBox(height: 4),
+            Text(
+              _isProcessing
+                  ? 'Extracting document contents...'
+                  : hasFile
+                      ? 'Ready  •  Click to choose another PDF'
+                      : 'Supports lecture notes and slide decks (.pdf)',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 18),
+            if (_isProcessing)
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.accentInk,
+                ),
+              )
+            else
+              MatteToggleButton(
+                label: hasFile ? 'Change PDF File' : 'Select PDF File',
+                icon: Icons.upload_file_outlined,
+                isPrimary: true,
+                onTap: _handleUpload,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 11,
+                ),
+                borderRadius: 12,
+                fontSize: 13,
+                letterSpacing: 0.2,
+              ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

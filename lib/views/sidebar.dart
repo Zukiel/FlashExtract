@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/flashcard.dart';
 import '../models/study_folder.dart';
@@ -49,24 +49,50 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
           ),
           itemBuilder: (context, index) {
             if (index == folders.length) {
-              return InkWell(
+              return MatteHoverCard(
                 onTap: onAddFolderTap,
-                borderRadius: BorderRadius.circular(12),
-                child: Center(
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.borderStrong),
+                borderRadius: 12,
+                baseColor: AppColors.surfaceElevated.withValues(alpha: 0.75),
+                baseBorderColor: AppColors.borderStrong,
+                builder: (context, isHovered) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: isHovered
+                                ? AppColors.accent
+                                : AppColors.accentMuted,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.accentBorder,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.add,
+                            size: 22,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'New Deck',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isHovered
+                                ? AppColors.ink
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
-                    child: const Icon(
-                      Icons.add,
-                      size: 22,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
+                  );
+                },
               );
             }
 
@@ -74,24 +100,21 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
             final isSelected = folder.id == activeFolderId;
             final count = cardsInFolder(folder.id).length;
 
-            return InkWell(
+            return MatteHoverCard(
               onTap: isEditingNames ? null : () => onFolderTap(folder),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isSelected ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isSelected ? AppColors.border : Colors.transparent,
-                  ),
-                ),
-                child: Column(
+              isSelected: isSelected,
+              borderRadius: 12,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              baseColor: Colors.transparent,
+              baseBorderColor: Colors.transparent,
+              builder: (context, isHovered) {
+                return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     DeckIcon(
                       width: isEditingNames ? 88 : 104,
                       isSelected: isSelected,
+                      isHovered: isHovered,
                     ),
                     const SizedBox(height: 6),
                     if (isEditingNames)
@@ -109,22 +132,27 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: isSelected
+                          fontWeight: (isSelected || isHovered)
                               ? FontWeight.w600
                               : FontWeight.w500,
+                          color: isSelected
+                              ? AppColors.accentInk
+                              : AppColors.ink,
                         ),
                       ),
                     const SizedBox(height: 2),
                     Text(
-                      '$count${count == 1 ? 'card' : 'cards'}',
-                      style: const TextStyle(
+                      '$count ${count == 1 ? 'card' : 'cards'}',
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textTertiary,
+                        color: (isSelected || isHovered)
+                            ? AppColors.textSecondary
+                            : AppColors.textTertiary,
                       ),
                     ),
                   ],
-                ),
-              ),
+                );
+              },
             );
           },
         ),
@@ -164,8 +192,13 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                                     ? Icons.expand_more
                                     : Icons.chevron_right,
                                 size: 16,
+                                color: AppColors.accentInk,
                               ),
-                              const Icon(Icons.description_outlined, size: 14),
+                              const Icon(
+                                Icons.description_outlined,
+                                size: 14,
+                                color: AppColors.textSecondary,
+                              ),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
@@ -175,6 +208,7 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
+                                    color: AppColors.ink,
                                   ),
                                 ),
                               ),
@@ -196,6 +230,7 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                         icon: const Icon(
                           Icons.drive_file_move_outlined,
                           size: 15,
+                          color: AppColors.accentInk,
                         ),
                         onSelected: (targetFolderId) =>
                             onMoveSourceGroupToFolder(fileName, targetFolderId),
@@ -223,7 +258,10 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                                 '• ${c.question}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textSecondary,
+                                ),
                               ),
                             ),
                           )
@@ -300,15 +338,14 @@ class _EditableDeckNameFieldState extends State<_EditableDeckNameField> {
 
   @override
   Widget build(BuildContext context) {
-    final mobile = MediaQuery.sizeOf(context).width < 600;
     return TextField(
       controller: _controller,
       focusNode: _focusNode,
       textAlign: TextAlign.center,
       textInputAction: TextInputAction.done,
-      style: TextStyle(
-        fontSize: mobile ? 16 : 12,
-        fontWeight: FontWeight.w500,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
         color: AppColors.ink,
       ),
       onSubmitted: (_) {
@@ -318,13 +355,13 @@ class _EditableDeckNameFieldState extends State<_EditableDeckNameField> {
       decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.surfaceElevated,
         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(
-            color: AppColors.borderStrong,
-            width: 1.2,
+            color: AppColors.accentBorder,
+            width: 1.3,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -369,13 +406,14 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
+                  color: AppColors.ink,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Expanded(
           child: cards.isEmpty
               ? const Text(
@@ -384,45 +422,44 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
                 )
               : ListView.separated(
                   itemCount: cards.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final card = cards[index];
                     final isSelected = card.id == selectedCardId;
-                    return InkWell(
+                    return MatteHoverCard(
                       onTap: () => onSelectCard(card),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSelected
-                                ? AppColors.ink
-                                : AppColors.border,
-                          ),
-                        ),
-                        child: Row(
+                      isSelected: isSelected,
+                      borderRadius: 12,
+                      padding: const EdgeInsets.all(14),
+                      liftOnHover: false,
+                      builder: (context, isHovered) {
+                        return Row(
                           children: [
                             Expanded(
                               child: Text(
                                 card.question,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  color: AppColors.ink,
+                                ),
                               ),
                             ),
                             if (card.isMastered) ...[
                               const SizedBox(width: 10),
                               const Icon(
                                 Icons.check_circle,
-                                size: 14,
-                                color: AppColors.success,
+                                size: 15,
+                                color: AppColors.accentInk,
                               ),
                             ],
                           ],
-                        ),
-                      ),
+                        );
+                      },
                     );
                   },
                 ),
@@ -435,23 +472,38 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
 class DeckIcon extends StatelessWidget {
   final double width;
   final bool isSelected;
+  final bool isHovered;
 
-  const DeckIcon({super.key, required this.width, this.isSelected = false});
+  const DeckIcon({
+    super.key,
+    required this.width,
+    this.isSelected = false,
+    this.isHovered = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
       height: width * 0.78,
-      child: CustomPaint(painter: _DeckPainter(isSelected: isSelected)),
+      child: CustomPaint(
+        painter: _DeckPainter(
+          isSelected: isSelected,
+          isHovered: isHovered,
+        ),
+      ),
     );
   }
 }
 
 class _DeckPainter extends CustomPainter {
   final bool isSelected;
+  final bool isHovered;
 
-  const _DeckPainter({required this.isSelected});
+  const _DeckPainter({
+    required this.isSelected,
+    required this.isHovered,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -466,17 +518,28 @@ class _DeckPainter extends CustomPainter {
       height: cardH,
     );
 
+    final active = isSelected || isHovered;
     final backFill = isSelected
-        ? const Color(0xFFDCE8FC)
-        : const Color(0xFFEFECE6);
+        ? const Color(0xFFF2DC91)
+        : isHovered
+            ? const Color(0xFFF5E4A6)
+            : const Color(0xFFEDE4C7);
     final midFill = isSelected
-        ? const Color(0xFFEEF4FF)
-        : const Color(0xFFF8F7F4);
-    final frontFill = Colors.white;
+        ? const Color(0xFFF9ECC0)
+        : const Color(0xFFF6F0DC);
+    final frontFill = isSelected
+        ? const Color(0xFFFFFBF0)
+        : AppColors.surfaceElevated;
     final borderColor = isSelected
-        ? const Color(0xFF4A78C2)
-        : const Color(0xFFD0CCC4);
-    final accentColor = isSelected ? const Color(0xFF4A78C2) : AppColors.ink;
+        ? AppColors.accentInk
+        : isHovered
+            ? AppColors.accentBorder
+            : AppColors.borderStrong;
+    final accentColor = isSelected
+        ? AppColors.accent
+        : isHovered
+            ? AppColors.accentHover
+            : AppColors.accent.withValues(alpha: 0.9);
 
     void drawCard({
       required double dx,
@@ -484,7 +547,7 @@ class _DeckPainter extends CustomPainter {
       required double angle,
       required Color fill,
       required Color stroke,
-      double strokeWidth = 1.15,
+      double strokeWidth = 1.2,
     }) {
       canvas.save();
       canvas.translate(w * 0.5 + dx, h * 0.54 + dy);
@@ -505,7 +568,7 @@ class _DeckPainter extends CustomPainter {
     drawCard(
       dx: -w * 0.11,
       dy: -h * 0.03,
-      angle: isSelected ? -0.18 : -0.13,
+      angle: active ? -0.19 : -0.13,
       fill: backFill,
       stroke: borderColor,
     );
@@ -514,7 +577,7 @@ class _DeckPainter extends CustomPainter {
     drawCard(
       dx: w * 0.11,
       dy: -h * 0.02,
-      angle: isSelected ? 0.18 : 0.13,
+      angle: active ? 0.19 : 0.13,
       fill: midFill,
       stroke: borderColor,
     );
@@ -525,11 +588,11 @@ class _DeckPainter extends CustomPainter {
       dy: h * 0.03,
       angle: 0,
       fill: frontFill,
-      stroke: isSelected ? accentColor : borderColor,
-      strokeWidth: isSelected ? 1.4 : 1.2,
+      stroke: borderColor,
+      strokeWidth: active ? 1.5 : 1.2,
     );
 
-    // Minimalist flashcard header bar and prompt line on the front card
+    // Pastel yellow header bar and prompt line on the front card
     final frontTop = h * 0.54 + h * 0.03 - cardH * 0.5;
     final frontLeft = w * 0.5 - cardW * 0.5;
 
@@ -539,7 +602,7 @@ class _DeckPainter extends CustomPainter {
           frontLeft + cardW * 0.22,
           frontTop + cardH * 0.28,
           cardW * 0.56,
-          h * 0.065,
+          h * 0.068,
         ),
         Radius.circular(h * 0.03),
       ),
@@ -556,11 +619,12 @@ class _DeckPainter extends CustomPainter {
         ),
         Radius.circular(h * 0.03),
       ),
-      Paint()..color = borderColor,
+      Paint()..color = AppColors.borderStrong,
     );
   }
 
   @override
   bool shouldRepaint(covariant _DeckPainter oldDelegate) =>
-      oldDelegate.isSelected != isSelected;
+      oldDelegate.isSelected != isSelected ||
+      oldDelegate.isHovered != isHovered;
 }

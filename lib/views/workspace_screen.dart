@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:provider/provider.dart';
 
@@ -29,13 +29,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   static const double _sidebarWidth = 340;
   static const double _sidebarWidthInFolder = 420;
 
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   AppViewMode _viewMode = AppViewMode.mainHome;
   FolderSortOption _sortOption = FolderSortOption.mostRecent;
   String? _activeFolderId;
   String? _activeCardId;
   bool _isEditingDeckNames = false;
-  bool _isSidebarCollapsed = false;
 
   final Set<String> _revealedCardIds = {};
 
@@ -263,7 +261,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   }
 
   Future<void> _createFolderDialog() async {
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
@@ -272,7 +269,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
-          style: isMobile ? const TextStyle(fontSize: 16) : null,
+          style: const TextStyle(color: AppColors.ink),
           decoration: const InputDecoration(
             hintText: 'e.g., Operating Systems',
           ),
@@ -325,14 +322,24 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.edit_outlined, size: 20),
+              leading: const Icon(
+                Icons.edit_outlined,
+                size: 20,
+                color: AppColors.accentInk,
+              ),
               title: const Text(
                 'Edit / Change Deck Name',
-                style: TextStyle(fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
               ),
               subtitle: const Text(
                 'Click on a deck name to rename it',
-                style: TextStyle(fontSize: 12),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
               ),
               onTap: () {
                 Navigator.pop(context);
@@ -343,7 +350,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             const ListTile(
               title: Text(
                 'Sort Decks By',
-                style: TextStyle(fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
               ),
             ),
             RadioGroup<FolderSortOption>(
@@ -814,12 +824,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           children: [
             TextField(
               controller: qController,
+              style: const TextStyle(color: AppColors.ink),
               decoration: const InputDecoration(labelText: 'Question'),
               maxLines: 2,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: aController,
+              style: const TextStyle(color: AppColors.ink),
               decoration: const InputDecoration(labelText: 'Answer'),
               maxLines: 3,
             ),
@@ -891,315 +903,120 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     final activeUser = _signedInUser;
     final isAuthenticated = _firebaseUser != null || activeUser != null;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 760;
-        return Scaffold(
-          key: _scaffoldKey,
-          backgroundColor: Colors.white,
-          drawer: isAuthenticated && isMobile
-              ? Drawer(
-                  width: constraints.maxWidth < 420
-                      ? constraints.maxWidth * 0.88
-                      : 360,
-                  child: SafeArea(
-                    child: _buildSidebar(
-                      onNavigate: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                )
-              : null,
-          body: isAuthenticated
-              ? Column(
-                  children: [
-                    TopHeaderBar(
-                      onLogoTap: _returnToHome,
-                      signedInUser: activeUser ?? 'User',
-                      onSignOutTap: _signOut,
-                      onMenuTap: isMobile
-                          ? () => _scaffoldKey.currentState?.openDrawer()
-                          : null,
-                    ),
-                    Expanded(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (!isMobile)
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeInOut,
-                              width: _isSidebarCollapsed
-                                  ? 72
-                                  : (_activeFolder != null &&
-                                        _viewMode != AppViewMode.mainHome)
-                                  ? _sidebarWidthInFolder
-                                  : _sidebarWidth,
-                              child: _isSidebarCollapsed
-                                  ? _buildCollapsedSidebar()
-                                  : _buildSidebar(
-                                      onCollapse: () => setState(
-                                        () => _isSidebarCollapsed = true,
-                                      ),
-                                    ),
-                            ),
-                          Expanded(child: _buildMainBody()),
-                        ],
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: isAuthenticated
+          ? Column(
+              children: [
+                TopHeaderBar(
+                  onLogoTap: _returnToHome,
+                  signedInUser: activeUser ?? 'User',
+                  onSignOutTap: _signOut,
+                ),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width:
+                            (_activeFolder != null &&
+                                _viewMode != AppViewMode.mainHome)
+                            ? _sidebarWidthInFolder
+                            : _sidebarWidth,
+                        child: _buildSidebar(),
                       ),
-                    ),
-                  ],
-                )
-              : LoginPage(onLogin: _handleLogin, onSignUp: _handleSignUp),
-        );
-      },
+                      Expanded(child: _buildMainBody()),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : LoginPage(
+              onLogin: _handleLogin,
+              onSignUp: _handleSignUp,
+            ),
     );
   }
 
-  Widget _buildSidebar({VoidCallback? onNavigate, VoidCallback? onCollapse}) {
+  Widget _buildSidebar() {
     final folder = _activeFolder;
     final isInsideFolder = folder != null && _viewMode != AppViewMode.mainHome;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 120) {
-          return _buildNarrowSidebar(onNavigate: onNavigate);
-        }
-
-        return Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(right: BorderSide(color: AppColors.border)),
-          ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(right: BorderSide(color: AppColors.border)),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  if (!isInsideFolder && !_isEditingDeckNames)
-                    ElevatedButton(
-                      onPressed: _showEditOptionsSheet,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.ink,
-                        elevation: 0,
-                        side: const BorderSide(color: AppColors.border),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        'EDIT',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                  if (!isInsideFolder && _isEditingDeckNames)
-                    ElevatedButton(
-                      onPressed: () {
-                        FocusScope.of(context).unfocus();
-                        setState(() => _isEditingDeckNames = false);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.ink,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        'DONE',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                  if (isInsideFolder)
-                    TextButton.icon(
-                      onPressed: _returnToHome,
-                      icon: const Icon(Icons.arrow_back, size: 14),
-                      label: const Text(
-                        'Decks',
-                        style: TextStyle(fontSize: 11),
-                      ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 4,
-                        ),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                  if (onCollapse != null) ...[
-                    const Spacer(),
-                    IconButton(
-                      onPressed: onCollapse,
-                      tooltip: 'Collapse sidebar',
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.chevron_left, size: 20),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 14),
-              Expanded(
-                child: isInsideFolder
-                    ? FolderFlashcardsSidebarList(
-                        folder: folder,
-                        cards: _cardsInFolder(folder.id),
-                        selectedCardId: _activeCardId,
-                        onSelectCard: (card) {
-                          setState(() {
-                            _activeCardId = card.id;
-                            _viewMode = AppViewMode.folderContent;
-                          });
-                          onNavigate?.call();
-                        },
-                      )
-                    : FoldersAndUnsortedSidebarList(
-                        folders: _sortedFolders,
-                        activeFolderId: _activeFolderId,
-                        cardsInFolder: _cardsInFolder,
-                        unsortedBySourceFile: const {},
-                        expandedSourceFiles: const {},
-                        isEditingNames: _isEditingDeckNames,
-                        onRenameFolder: _renameFolder,
-                        onFolderTap: (f) {
-                          _openFolder(f.id);
-                          onNavigate?.call();
-                        },
-                        onAddFolderTap: _createFolderDialog,
-                        onToggleSourceFile: (_) {},
-                        onMoveSourceGroupToFolder: (_, _) {},
-                      ),
-              ),
+              if (!isInsideFolder)
+                MatteToggleButton(
+                  label: _isEditingDeckNames ? 'DONE' : 'EDIT',
+                  icon: _isEditingDeckNames
+                      ? Icons.check_rounded
+                      : Icons.tune_rounded,
+                  isToggled: _isEditingDeckNames,
+                  onTap: () {
+                    if (_isEditingDeckNames) {
+                      FocusScope.of(context).unfocus();
+                      setState(() => _isEditingDeckNames = false);
+                    } else {
+                      _showEditOptionsSheet();
+                    }
+                  },
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  borderRadius: 12,
+                  fontSize: 11,
+                ),
+              if (isInsideFolder)
+                MatteToggleButton(
+                  label: 'Decks',
+                  icon: Icons.arrow_back,
+                  onTap: _returnToHome,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  borderRadius: 10,
+                  fontSize: 11,
+                  letterSpacing: 0.3,
+                ),
             ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildNarrowSidebar({VoidCallback? onNavigate}) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(right: BorderSide(color: AppColors.border)),
-      ),
-      child: Column(
-        children: [
-          IconButton(
-            onPressed: () {
-              _returnToHome();
-              onNavigate?.call();
-            },
-            tooltip: 'Back to decks',
-            constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-            padding: EdgeInsets.zero,
-            icon: const Icon(Icons.arrow_back, size: 18),
-          ),
+          const SizedBox(height: 14),
           Expanded(
-            child: ListView(
-              children: [
-                for (final item in _sortedFolders)
-                  Tooltip(
-                    message: item.name,
-                    child: IconButton(
-                      onPressed: () {
-                        _openFolder(item.id);
-                        onNavigate?.call();
-                      },
-                      constraints: const BoxConstraints.tightFor(
-                        width: 32,
-                        height: 32,
-                      ),
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.folder_outlined, size: 18),
-                    ),
+            child: isInsideFolder
+                ? FolderFlashcardsSidebarList(
+                    folder: folder,
+                    cards: _cardsInFolder(folder.id),
+                    selectedCardId: _activeCardId,
+                    onSelectCard: (card) {
+                      setState(() {
+                        _activeCardId = card.id;
+                        _viewMode = AppViewMode.folderContent;
+                      });
+                    },
+                  )
+                : FoldersAndUnsortedSidebarList(
+                    folders: _sortedFolders,
+                    activeFolderId: _activeFolderId,
+                    cardsInFolder: _cardsInFolder,
+                    unsortedBySourceFile: const {},
+                    expandedSourceFiles: const {},
+                    isEditingNames: _isEditingDeckNames,
+                    onRenameFolder: _renameFolder,
+                    onFolderTap: (f) => _openFolder(f.id),
+                    onAddFolderTap: _createFolderDialog,
+                    onToggleSourceFile: (_) {},
+                    onMoveSourceGroupToFolder: (_, _) {},
                   ),
-                IconButton(
-                  onPressed: _createFolderDialog,
-                  tooltip: 'Create deck',
-                  constraints: const BoxConstraints.tightFor(
-                    width: 32,
-                    height: 32,
-                  ),
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(Icons.add, size: 18),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCollapsedSidebar() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(right: BorderSide(color: AppColors.border)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Column(
-        children: [
-          IconButton(
-            onPressed: () => setState(() => _isSidebarCollapsed = false),
-            tooltip: 'Expand sidebar',
-            icon: const Icon(Icons.chevron_right),
-          ),
-          const Divider(height: 16, indent: 12, endIndent: 12),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              children: [
-                for (final folder in _sortedFolders)
-                  Tooltip(
-                    message: folder.name,
-                    child: InkWell(
-                      onTap: () => _openFolder(folder.id),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                          horizontal: 12,
-                        ),
-                        child: DeckIcon(
-                          width: 44,
-                          isSelected: folder.id == _activeFolderId,
-                        ),
-                      ),
-                    ),
-                  ),
-                Tooltip(
-                  message: 'Create deck',
-                  child: IconButton(
-                    onPressed: _createFolderDialog,
-                    icon: const Icon(Icons.add),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -1324,13 +1141,13 @@ class _CardCountDialogState extends State<_CardCountDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surfaceElevated,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.all(24),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: const BorderSide(color: AppColors.borderStrong),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),
@@ -1346,9 +1163,9 @@ class _CardCountDialogState extends State<_CardCountDialog> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.accentMuted,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: AppColors.accentBorder),
                     ),
                     child: const Icon(
                       Icons.style_outlined,
@@ -1367,6 +1184,7 @@ class _CardCountDialogState extends State<_CardCountDialog> {
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
+                            color: AppColors.ink,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -1410,6 +1228,8 @@ class _CardCountDialogState extends State<_CardCountDialog> {
                   hintText: 'e.g., 15',
                   suffixText: 'cards',
                   errorText: _errorText,
+                  filled: true,
+                  fillColor: AppColors.surface,
                   labelStyle: const TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
@@ -1420,7 +1240,8 @@ class _CardCountDialogState extends State<_CardCountDialog> {
                   ),
                   suffixStyle: const TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentInk,
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -1429,20 +1250,20 @@ class _CardCountDialogState extends State<_CardCountDialog> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(
-                      color: AppColors.border,
+                      color: AppColors.borderStrong,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(
-                      color: AppColors.border,
+                      color: AppColors.borderStrong,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(
-                      color: AppColors.ink,
-                      width: 1.5,
+                      color: AppColors.accentBorder,
+                      width: 1.6,
                     ),
                   ),
                 ),
@@ -1462,8 +1283,6 @@ class _CardCountDialogState extends State<_CardCountDialog> {
                   FilledButton(
                     onPressed: _submit,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.ink,
-                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 12,
@@ -1476,7 +1295,7 @@ class _CardCountDialogState extends State<_CardCountDialog> {
                       'Generate',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

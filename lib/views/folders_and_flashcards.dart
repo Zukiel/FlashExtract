@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/flashcard.dart';
 import '../models/study_folder.dart';
@@ -12,7 +12,7 @@ class ExportFolderTab extends StatefulWidget {
   final List<StudyFolder> folders;
   final List<Flashcard> cards;
 
-  const ExportFolderTab({required this.folders, required this.cards});
+  const ExportFolderTab({super.key, required this.folders, required this.cards});
 
   @override
   State<ExportFolderTab> createState() => ExportFolderTabState();
@@ -112,7 +112,7 @@ class ExportFolderTabState extends State<ExportFolderTab> {
 class ImportFolderTab extends StatefulWidget {
   final Future<String?> Function(String rawJson) onImportJson;
 
-  const ImportFolderTab({required this.onImportJson});
+  const ImportFolderTab({super.key, required this.onImportJson});
 
   @override
   State<ImportFolderTab> createState() => ImportFolderTabState();
@@ -196,7 +196,7 @@ class ImportFolderTabState extends State<ImportFolderTab> {
 class DifficultyDot extends StatelessWidget {
   final CardDifficulty difficulty;
 
-  const DifficultyDot({required this.difficulty});
+  const DifficultyDot({super.key, required this.difficulty});
 
   @override
   Widget build(BuildContext context) {
