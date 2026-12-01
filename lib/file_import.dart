@@ -9,13 +9,14 @@ class ImportedFile {
   const ImportedFile({required this.name, required this.readBytes});
 }
 
-const List<String> _allowedExtensions = ['pdf', 'txt', 'md', 'docx'];
+const List<String> _allowedExtensions = ['pdf'];
 
-Future<ImportedFile?> pickImportFile() async {
-  final PlatformFile? file = await FilePicker.pickFile(
+Future<List<ImportedFile>> pickImportFiles() async {
+  final files = await FilePicker.pickFiles(
     type: FileType.custom,
     allowedExtensions: _allowedExtensions,
   );
-  if (file == null) return null;
-  return ImportedFile(name: file.name, readBytes: file.readAsBytes);
+  return files
+      .map((file) => ImportedFile(name: file.name, readBytes: file.readAsBytes))
+      .toList();
 }

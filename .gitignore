@@ -20,7 +20,8 @@ windows/*
 .metadata
 analysis_options.yaml
 pubspec.lock
-pubspec.yaml
+.vscode/
+# pubspec.yaml
 README.md
 launch.json
 

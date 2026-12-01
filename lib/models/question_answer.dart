@@ -2,11 +2,13 @@ class QuestionAnswer {
   final String id;
   final String question;
   final String answer;
+  final String? sourceFileName;
 
   QuestionAnswer({
     required this.id,
     required this.question,
     required this.answer,
+    this.sourceFileName,
   });
 
   Map<String, dynamic> toMap() {
@@ -14,6 +16,7 @@ class QuestionAnswer {
       'id': id,
       'question': question,
       'answer': answer,
+      if (sourceFileName != null) 'sourceFileName': sourceFileName,
     };
   }
 
@@ -22,6 +25,7 @@ class QuestionAnswer {
       id: map['id'] ?? '',
       question: map['question'] ?? '',
       answer: map['answer'] ?? '',
+      sourceFileName: map['sourceFileName'],
     );
   }
 }

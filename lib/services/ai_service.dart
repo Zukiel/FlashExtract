@@ -52,7 +52,7 @@ class AiService {
               'Extract key academic concepts, diagrams, and notes from "${doc.fileName}" '
               'into exactly $cardsPerDoc concise study flashcards.',
         );
-        allCards.addAll(cards);
+        allCards.addAll(_attachSourceFile(doc, cards));
         continue;
       }
 
@@ -70,7 +70,7 @@ class AiService {
           doc.chunks[i],
           cardCount: cardsPerChunk,
         );
-        allCards.addAll(chunkCards);
+        allCards.addAll(_attachSourceFile(doc, chunkCards));
       }
 
       // Route 3: Mixed PDF -> Slice image-heavy pages and generate proportional visual cards
@@ -90,7 +90,7 @@ class AiService {
               'These pages contain diagrams or images from "${doc.fileName}". '
               'Extract $imageBudget study flashcards explaining the visual concepts shown.',
         );
-        allCards.addAll(diagramCards);
+        allCards.addAll(_attachSourceFile(doc, diagramCards));
       }
     }
 
@@ -101,6 +101,22 @@ class AiService {
     }
 
     return allCards;
+  }
+
+  List<QuestionAnswer> _attachSourceFile(
+    ParsedDocument document,
+    List<QuestionAnswer> cards,
+  ) {
+    return cards
+        .map(
+          (card) => QuestionAnswer(
+            id: card.id,
+            question: card.question,
+            answer: card.answer,
+            sourceFileName: document.fileName,
+          ),
+        )
+        .toList();
   }
 
   Map<String, dynamic> _buildGenerationConfig() {

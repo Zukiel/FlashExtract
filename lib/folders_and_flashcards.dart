@@ -24,6 +24,10 @@ class FlashcardItem {
   String sourceFileName;
   CardDifficulty difficulty;
   bool isMastered;
+  int repetitions;
+  double easeFactor;
+  int intervalDays;
+  DateTime nextReviewDate;
 
   final bool? exportedOwnerDifficult;
 
@@ -37,9 +41,14 @@ class FlashcardItem {
     this.folderId,
     this.difficulty = CardDifficulty.none,
     this.isMastered = false,
+    this.repetitions = 0,
+    this.easeFactor = 2.5,
+    this.intervalDays = 0,
+    DateTime? nextReviewDate,
     this.exportedOwnerDifficult,
     DateTime? updatedAt,
-  }) : updatedAt = updatedAt ?? DateTime.now();
+  }) : nextReviewDate = nextReviewDate ?? DateTime.now(),
+       updatedAt = updatedAt ?? DateTime.now();
 
   Map<String, dynamic> toFirestore() {
     return {
@@ -49,9 +58,26 @@ class FlashcardItem {
       'sourceFileName': sourceFileName,
       'difficulty': difficulty.name,
       'isMastered': isMastered,
+      ...reviewScheduleToFirestore(),
       'exportedOwnerDifficult': exportedOwnerDifficult,
       'updatedAt': Timestamp.fromDate(updatedAt),
     };
+  }
+
+  Map<String, dynamic> reviewScheduleToFirestore() {
+    return {
+      'repetitions': repetitions,
+      'easeFactor': easeFactor,
+      'intervalDays': intervalDays,
+      'nextReviewDate': Timestamp.fromDate(nextReviewDate),
+    };
+  }
+
+  void resetReviewSchedule() {
+    repetitions = 0;
+    easeFactor = 2.5;
+    intervalDays = 0;
+    nextReviewDate = DateTime.now();
   }
 
   factory FlashcardItem.fromFirestore(DocumentSnapshot doc) {
@@ -65,6 +91,10 @@ class FlashcardItem {
     final updatedAt = rawUpdated is Timestamp
       ? rawUpdated.toDate()
       : DateTime.now();
+    final rawNextReviewDate = data['nextReviewDate'];
+    final nextReviewDate = rawNextReviewDate is Timestamp
+        ? rawNextReviewDate.toDate()
+        : DateTime.now();
 
     return FlashcardItem(
       id: doc.id,
@@ -74,6 +104,10 @@ class FlashcardItem {
       sourceFileName: (data['sourceFileName'] ?? 'Imported Deck').toString(),
       difficulty: parsedDifficulty,
       isMastered: (data['isMastered'] as bool?) ?? false,
+      repetitions: (data['repetitions'] as num?)?.toInt() ?? 0,
+      easeFactor: (data['easeFactor'] as num?)?.toDouble() ?? 2.5,
+      intervalDays: (data['intervalDays'] as num?)?.toInt() ?? 0,
+      nextReviewDate: nextReviewDate,
       exportedOwnerDifficult: data['exportedOwnerDifficult'] as bool?,
       updatedAt: updatedAt,
     );
@@ -127,18 +161,18 @@ class StudyFolder {
   }
 
   factory StudyFolder.fromFirestore(DocumentSnapshot doc) {
-  final data = (doc.data() as Map<String, dynamic>?) ?? {};
-  final rawOpened = data['lastOpenedAt'];
-  final lastOpened = rawOpened is Timestamp
-      ? rawOpened.toDate()
-      : DateTime.now();
+    final data = (doc.data() as Map<String, dynamic>?) ?? {};
+    final rawOpened = data['lastOpenedAt'];
+    final lastOpened = rawOpened is Timestamp
+        ? rawOpened.toDate()
+        : DateTime.now();
 
-  return StudyFolder(
-    id: doc.id,
-    name: (data['name'] ?? 'Untitled Folder').toString(),
-    lastOpenedAt: lastOpened,
-  );
-}
+    return StudyFolder(
+      id: doc.id,
+      name: (data['name'] ?? 'Untitled Folder').toString(),
+      lastOpenedAt: lastOpened,
+    );
+  }
 }
 
 class ExportFolderTab extends StatefulWidget {
