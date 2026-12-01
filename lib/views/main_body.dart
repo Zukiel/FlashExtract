@@ -382,101 +382,132 @@ class TopHeaderBar extends StatelessWidget {
   final VoidCallback onLogoTap;
   final String signedInUser;
   final VoidCallback onSignOutTap;
+  final VoidCallback? onMenuTap;
 
   const TopHeaderBar({
     super.key,
     required this.onLogoTap,
     required this.signedInUser,
     required this.onSignOutTap,
+    this.onMenuTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: onLogoTap,
-            borderRadius: BorderRadius.circular(8),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.bolt, size: 20, color: AppColors.ink),
-                  SizedBox(width: 6),
-                  Text(
-                    'FlashExtract',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                      letterSpacing: -0.2,
-                      color: AppColors.ink,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 420;
+        final showBrandText = constraints.maxWidth >= 340;
+        final showUserName = constraints.maxWidth >= 500;
+        return Container(
+          height: 56,
+          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 24),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: Row(
+            children: [
+              if (onMenuTap != null)
+                IconButton(
+                  onPressed: onMenuTap,
+                  tooltip: 'Open navigation',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.menu),
+                ),
+              InkWell(
+                onTap: onLogoTap,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 6,
+                    horizontal: 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.bolt, size: 20, color: AppColors.ink),
+                      if (showBrandText) ...[
+                        const SizedBox(width: 6),
+                        const Text(
+                          'FlashExtract',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                            letterSpacing: -0.2,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceAlt,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  signedInUser.isEmpty ? '' : signedInUser[0].toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (showUserName) ...[
+                const SizedBox(width: 8),
+                Text(
+                  signedInUser,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+              SizedBox(width: compact ? 4 : 14),
+              if (compact)
+                IconButton(
+                  onPressed: onSignOutTap,
+                  tooltip: 'Sign out',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.logout, size: 19),
+                )
+              else
+                OutlinedButton(
+                  onPressed: onSignOutTap,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.ink,
+                    side: const BorderSide(color: AppColors.border),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                ],
-              ),
-            ),
+                  child: const Text(
+                    'SIGN OUT',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+            ],
           ),
-          const Spacer(),
-          Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceAlt,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              signedInUser.isEmpty ? '' : signedInUser[0].toUpperCase(),
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            signedInUser,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(width: 14),
-          OutlinedButton(
-            onPressed: onSignOutTap,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.ink,
-              side: const BorderSide(color: AppColors.border),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 8,
-              ),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: const Text(
-              'SIGN OUT',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.8,
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -499,9 +530,10 @@ class MainHomeBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 600;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(36),
+        padding: EdgeInsets.all(compact ? 20 : 36),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -807,34 +839,47 @@ class FolderContentBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
-          child: LearningProgressPanel(
-            folderName: folder.name,
-            totalCardCount: totalCardCount,
-            progressPercent: progressPercent,
-            primaryLabel: 'View All',
-            onPrimaryTap: onViewAllTap,
-          ),
-        ),
-        Expanded(
-          child: FlashcardCarousel(
-            key: ValueKey(cards.map((c) => c.id).join(',')),
-            cards: cards,
-            activeCardId: activeCardId,
-            onSelectCard: onSelectCard,
-            onCardToggleMastered: onCardToggleMastered,
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 600;
+        final cardIds = cards.map((c) => c.id).join(',');
+        return Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? 12 : 24,
+                compact ? 12 : 18,
+                compact ? 12 : 24,
+                0,
+              ),
+              child: LearningProgressPanel(
+                folderName: folder.name,
+                totalCardCount: totalCardCount,
+                progressPercent: progressPercent,
+                primaryLabel: 'View All',
+                onPrimaryTap: onViewAllTap,
+              ),
+            ),
+            Expanded(
+              child: FlashcardCarousel(
+                key: ValueKey('$cardIds-$compact'),
+                viewportFraction: compact ? 0.9 : 0.66,
+                cards: cards,
+                activeCardId: activeCardId,
+                onSelectCard: onSelectCard,
+                onCardToggleMastered: onCardToggleMastered,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
 class FlashcardCarousel extends StatefulWidget {
   final List<Flashcard> cards;
+  final double viewportFraction;
   final String? activeCardId;
   final ValueChanged<String> onSelectCard;
   final ValueChanged<String> onCardToggleMastered;
@@ -842,6 +887,7 @@ class FlashcardCarousel extends StatefulWidget {
   const FlashcardCarousel({
     super.key,
     required this.cards,
+    this.viewportFraction = 0.66,
     required this.activeCardId,
     required this.onSelectCard,
     required this.onCardToggleMastered,
@@ -852,7 +898,6 @@ class FlashcardCarousel extends StatefulWidget {
 }
 
 class _FlashcardCarouselState extends State<FlashcardCarousel> {
-  static const double _viewportFraction = 0.66;
   static const Duration _slideDuration = Duration(milliseconds: 420);
 
   late final PageController _controller;
@@ -869,7 +914,7 @@ class _FlashcardCarouselState extends State<FlashcardCarousel> {
     super.initState();
     _controller = PageController(
       initialPage: _indexOfActive(),
-      viewportFraction: _viewportFraction,
+      viewportFraction: widget.viewportFraction,
     );
   }
 
@@ -1140,8 +1185,14 @@ class FolderTileViewBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+      padding: EdgeInsets.fromLTRB(
+        compact ? 16 : 24,
+        compact ? 12 : 18,
+        compact ? 16 : 24,
+        24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1178,29 +1229,34 @@ class FolderTileViewBody extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: cards.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 24,
-              mainAxisSpacing: 20,
-              childAspectRatio: 2.1,
-            ),
-            itemBuilder: (context, index) {
-              final card = cards[index];
-              final isRevealed = revealedCardIds.contains(card.id);
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 620;
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: cards.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: narrow ? 1 : 2,
+                  crossAxisSpacing: 24,
+                  mainAxisSpacing: 20,
+                  childAspectRatio: narrow ? 1.65 : 2.1,
+                ),
+                itemBuilder: (context, index) {
+                  final card = cards[index];
+                  final isRevealed = revealedCardIds.contains(card.id);
 
-              return TileFlashcard(
-                indexNumber: index + 1,
-                card: card,
-                isAnswerVisible: isRevealed,
-                showNumberBadge: false,
-                onToggleAnswer: () => onToggleSingleCardAnswer(card.id),
-                onEdit: () => onEditCard(card),
-                onDelete: () => onDeleteCard(card.id),
-                onToggleMastered: () => onCardToggleMastered(card.id),
+                  return TileFlashcard(
+                    indexNumber: index + 1,
+                    card: card,
+                    isAnswerVisible: isRevealed,
+                    showNumberBadge: false,
+                    onToggleAnswer: () => onToggleSingleCardAnswer(card.id),
+                    onEdit: () => onEditCard(card),
+                    onDelete: () => onDeleteCard(card.id),
+                    onToggleMastered: () => onCardToggleMastered(card.id),
+                  );
+                },
               );
             },
           ),
