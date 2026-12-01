@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'folders_and_flashcards.dart';
 import '../models/flashcard.dart';
 import '../models/study_folder.dart';
 import 'theme.dart';
@@ -16,8 +15,11 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
   final ValueChanged<String> onToggleSourceFile;
   final void Function(String sourceFileName, String targetFolderId)
   onMoveSourceGroupToFolder;
+  final bool isEditingNames;
+  final void Function(String folderId, String newName)? onRenameFolder;
 
   const FoldersAndUnsortedSidebarList({
+    super.key,
     required this.folders,
     required this.activeFolderId,
     required this.cardsInFolder,
@@ -27,6 +29,8 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
     required this.onAddFolderTap,
     required this.onToggleSourceFile,
     required this.onMoveSourceGroupToFolder,
+    this.isEditingNames = false,
+    this.onRenameFolder,
   });
 
   @override
@@ -37,11 +41,11 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: folders.length + 1,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            childAspectRatio: 0.98,
+            childAspectRatio: isEditingNames ? 0.88 : 0.98,
           ),
           itemBuilder: (context, index) {
             if (index == folders.length) {
@@ -71,10 +75,10 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
             final count = cardsInFolder(folder.id).length;
 
             return InkWell(
-              onTap: () => onFolderTap(folder),
+              onTap: isEditingNames ? null : () => onFolderTap(folder),
               borderRadius: BorderRadius.circular(10),
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                 decoration: BoxDecoration(
                   color: isSelected ? Colors.white : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
@@ -85,21 +89,34 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    FolderIcon(width: 104, isSelected: isSelected),
-                    const SizedBox(height: 6),
-                    Text(
-                      folder.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: isSelected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
+                    DeckIcon(
+                      width: isEditingNames ? 88 : 104,
+                      isSelected: isSelected,
                     ),
+                    const SizedBox(height: 6),
+                    if (isEditingNames)
+                      _EditableDeckNameField(
+                        key: ValueKey('edit_${folder.id}'),
+                        initialName: folder.name,
+                        onRename: (newName) {
+                          onRenameFolder?.call(folder.id, newName);
+                        },
+                      )
+                    else
+                      Text(
+                        folder.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    const SizedBox(height: 2),
                     Text(
-                      '$count ${count == 1 ? 'card' : 'cards'}',
+                      '$count${count == 1 ? 'card' : 'cards'}',
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppColors.textTertiary,
@@ -175,7 +192,7 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                     ),
                     if (folders.isNotEmpty)
                       PopupMenuButton<String>(
-                        tooltip: 'Move to folder',
+                        tooltip: 'Move to deck',
                         icon: const Icon(
                           Icons.drive_file_move_outlined,
                           size: 15,
@@ -222,6 +239,105 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
   }
 }
 
+class _EditableDeckNameField extends StatefulWidget {
+  final String initialName;
+  final ValueChanged<String> onRename;
+
+  const _EditableDeckNameField({
+    super.key,
+    required this.initialName,
+    required this.onRename,
+  });
+
+  @override
+  State<_EditableDeckNameField> createState() => _EditableDeckNameFieldState();
+}
+
+class _EditableDeckNameFieldState extends State<_EditableDeckNameField> {
+  late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+    _focusNode = FocusNode();
+    _focusNode.addListener(_onFocusChange);
+  }
+
+  @override
+  void didUpdateWidget(covariant _EditableDeckNameField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_focusNode.hasFocus && oldWidget.initialName != widget.initialName) {
+      _controller.text = widget.initialName;
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocusChange);
+    _focusNode.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onFocusChange() {
+    if (!_focusNode.hasFocus) {
+      _commitName();
+    }
+  }
+
+  void _commitName() {
+    final trimmed = _controller.text.trim();
+    if (trimmed.isEmpty) {
+      _controller.text = widget.initialName;
+      return;
+    }
+    if (trimmed != widget.initialName) {
+      widget.onRename(trimmed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      textAlign: TextAlign.center,
+      textInputAction: TextInputAction.done,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: AppColors.ink,
+      ),
+      onSubmitted: (_) {
+        _commitName();
+        _focusNode.unfocus();
+      },
+      decoration: InputDecoration(
+        isDense: true,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(
+            color: AppColors.borderStrong,
+            width: 1.2,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(
+            color: AppColors.ink,
+            width: 1.5,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class FolderFlashcardsSidebarList extends StatelessWidget {
   final StudyFolder folder;
   final List<Flashcard> cards;
@@ -229,6 +345,7 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
   final ValueChanged<Flashcard> onSelectCard;
 
   const FolderFlashcardsSidebarList({
+    super.key,
     required this.folder,
     required this.cards,
     required this.selectedCardId,
@@ -242,8 +359,8 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
       children: [
         Row(
           children: [
-            const FolderIcon(width: 30, isSelected: true),
-            const SizedBox(width: 6),
+            const DeckIcon(width: 34, isSelected: true),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 folder.name,
@@ -261,7 +378,7 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
         Expanded(
           child: cards.isEmpty
               ? const Text(
-                  'No flashcards in this folder yet.',
+                  'No flashcards in this deck yet.',
                   style: TextStyle(fontSize: 11, color: AppColors.textTertiary),
                 )
               : ListView.separated(
@@ -286,8 +403,6 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            DifficultyDot(difficulty: card.difficulty),
-                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 card.question,
@@ -296,12 +411,14 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
                                 style: const TextStyle(fontSize: 13),
                               ),
                             ),
-                            if (card.isMastered)
+                            if (card.isMastered) ...[
+                              const SizedBox(width: 10),
                               const Icon(
                                 Icons.check_circle,
                                 size: 14,
                                 color: AppColors.success,
                               ),
+                            ],
                           ],
                         ),
                       ),
@@ -314,79 +431,135 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
   }
 }
 
-class FolderIcon extends StatelessWidget {
+class DeckIcon extends StatelessWidget {
   final double width;
   final bool isSelected;
 
-  const FolderIcon({super.key, required this.width, this.isSelected = false});
+  const DeckIcon({super.key, required this.width, this.isSelected = false});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
       height: width * 0.78,
-      child: CustomPaint(painter: _FolderPainter(isSelected: isSelected)),
+      child: CustomPaint(painter: _DeckPainter(isSelected: isSelected)),
     );
   }
 }
 
-class _FolderPainter extends CustomPainter {
+class _DeckPainter extends CustomPainter {
   final bool isSelected;
 
-  const _FolderPainter({required this.isSelected});
+  const _DeckPainter({required this.isSelected});
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final r = w * 0.07;
+    final cardW = w * 0.62;
+    final cardH = h * 0.78;
+    final radius = Radius.circular(w * 0.08);
+    final rect = Rect.fromCenter(
+      center: Offset.zero,
+      width: cardW,
+      height: cardH,
+    );
 
-    final backColor = isSelected
-        ? const Color(0xFF5B86C9)
-        : const Color(0xFFE3B954);
-    final frontColor = isSelected
-        ? const Color(0xFF82A6DD)
-        : const Color(0xFFF3D27C);
+    final backFill = isSelected
+        ? const Color(0xFFDCE8FC)
+        : const Color(0xFFEFECE6);
+    final midFill = isSelected
+        ? const Color(0xFFEEF4FF)
+        : const Color(0xFFF8F7F4);
+    final frontFill = Colors.white;
+    final borderColor = isSelected
+        ? const Color(0xFF4A78C2)
+        : const Color(0xFFD0CCC4);
+    final accentColor = isSelected ? const Color(0xFF4A78C2) : AppColors.ink;
 
-    // Back panel with its tab
-    final tab = Path()
-      ..addRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(w * 0.04, h * 0.03, w * 0.38, h * 0.25),
-          topLeft: Radius.circular(r),
-          topRight: Radius.circular(r * 1.4),
-        ),
+    void drawCard({
+      required double dx,
+      required double dy,
+      required double angle,
+      required Color fill,
+      required Color stroke,
+      double strokeWidth = 1.15,
+    }) {
+      canvas.save();
+      canvas.translate(w * 0.5 + dx, h * 0.54 + dy);
+      canvas.rotate(angle);
+      final rrect = RRect.fromRectAndRadius(rect, radius);
+      canvas.drawRRect(rrect, Paint()..color = fill);
+      canvas.drawRRect(
+        rrect,
+        Paint()
+          ..color = stroke
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth,
       );
-    final body = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.04, h * 0.14, w * 0.92, h * 0.80),
-          Radius.circular(r),
+      canvas.restore();
+    }
+
+    // Bottom card tilted left
+    drawCard(
+      dx: -w * 0.11,
+      dy: -h * 0.03,
+      angle: isSelected ? -0.18 : -0.13,
+      fill: backFill,
+      stroke: borderColor,
+    );
+
+    // Middle card tilted right
+    drawCard(
+      dx: w * 0.11,
+      dy: -h * 0.02,
+      angle: isSelected ? 0.18 : 0.13,
+      fill: midFill,
+      stroke: borderColor,
+    );
+
+    // Front upright flashcard
+    drawCard(
+      dx: 0,
+      dy: h * 0.03,
+      angle: 0,
+      fill: frontFill,
+      stroke: isSelected ? accentColor : borderColor,
+      strokeWidth: isSelected ? 1.4 : 1.2,
+    );
+
+    // Minimalist flashcard header bar and prompt line on the front card
+    final frontTop = h * 0.54 + h * 0.03 - cardH * 0.5;
+    final frontLeft = w * 0.5 - cardW * 0.5;
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          frontLeft + cardW * 0.22,
+          frontTop + cardH * 0.28,
+          cardW * 0.56,
+          h * 0.065,
         ),
-      );
-    canvas.drawPath(
-      Path.combine(PathOperation.union, tab, body),
-      Paint()..color = backColor,
+        Radius.circular(h * 0.03),
+      ),
+      Paint()..color = accentColor,
     );
 
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.12, h * 0.22, w * 0.76, h * 0.55),
-        Radius.circular(r * 0.35),
+        Rect.fromLTWH(
+          frontLeft + cardW * 0.30,
+          frontTop + cardH * 0.48,
+          cardW * 0.40,
+          h * 0.055,
+        ),
+        Radius.circular(h * 0.03),
       ),
-      Paint()..color = Colors.white,
-    );
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.04, h * 0.38, w * 0.92, h * 0.58),
-        Radius.circular(r),
-      ),
-      Paint()..color = frontColor,
+      Paint()..color = borderColor,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _FolderPainter oldDelegate) =>
+  bool shouldRepaint(covariant _DeckPainter oldDelegate) =>
       oldDelegate.isSelected != isSelected;
 }

@@ -1,20 +1,20 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:provider/provider.dart';
 
-import 'auth_dialog.dart';
 import '../controllers/flashcard_controller.dart';
+import '../models/flashcard.dart';
+import '../models/study_folder.dart';
 import '../services/file_import_service.dart';
 import 'folders_and_flashcards.dart';
 import 'main_body.dart';
-import '../models/flashcard.dart';
-import '../models/study_folder.dart';
 import 'sidebar.dart';
 import 'theme.dart';
+import 'upload_folder_dialog.dart';
 
 enum AppViewMode { mainHome, folderContent, folderTileView }
 
@@ -33,39 +33,45 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   FolderSortOption _sortOption = FolderSortOption.mostRecent;
   String? _activeFolderId;
   String? _activeCardId;
+  bool _isEditingDeckNames = false;
 
-  bool _showExportedOwnerDifficulties = true;
   final Set<String> _revealedCardIds = {};
-  final Set<String> _expandedSourceFiles = {'lecture_notes_week4.pdf'};
 
-  String _selectedLang = 'EN';
+  bool _isUploading = false;
+  double _uploadProgress = 0.0;
+  String _uploadStatus = '';
 
   StreamSubscription<User?>? _authSub;
   User? _firebaseUser;
   String? _signedInUser;
 
-  late List<StudyFolder> _folders = _buildDemoFolders();
-  late List<Flashcard> _cards = _buildDemoCards();
+  List<StudyFolder> _folders = [];
+  List<Flashcard> _cards = [];
 
   @override
   void initState() {
     super.initState();
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser != null) {
+      _firebaseUser = currentUser;
+      _signedInUser = _displayNameForUser(currentUser);
+    }
+
     _authSub = FirebaseAuth.instance.authStateChanges().listen((user) async {
       if (!mounted) return;
       if (user == null) {
-        if (mounted) {
-          context.read<FlashcardController>().replaceWorkspace(
-            folders: _buildDemoFolders(),
-            cards: _buildDemoCards(),
-          );
-        }
+        context.read<FlashcardController>().replaceWorkspace(
+          folders: const [],
+          cards: const [],
+        );
         setState(() {
           _firebaseUser = null;
           _signedInUser = null;
-          _folders = _buildDemoFolders();
-          _cards = _buildDemoCards();
+          _folders = [];
+          _cards = [];
           _activeFolderId = null;
           _activeCardId = null;
+          _isEditingDeckNames = false;
           _viewMode = AppViewMode.mainHome;
         });
       } else {
@@ -121,6 +127,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             .toList();
         _activeFolderId = null;
         _activeCardId = null;
+        _isEditingDeckNames = false;
         _viewMode = AppViewMode.mainHome;
       });
       context.read<FlashcardController>().replaceWorkspace(
@@ -133,95 +140,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text('Failed to load cloud data: $e')));
     }
-  }
-
-  List<StudyFolder> _buildDemoFolders() {
-    return [
-      StudyFolder(
-        id: 'f_nummath',
-        name: 'Nummath',
-        lastOpenedAt: DateTime(2026, 11, 26, 10, 0),
-      ),
-      StudyFolder(
-        id: 'f_appdev',
-        name: 'App Dev',
-        lastOpenedAt: DateTime(2026, 11, 25, 15, 30),
-      ),
-      StudyFolder(
-        id: 'f_proglang',
-        name: 'Prog Lang',
-        lastOpenedAt: DateTime(2026, 11, 24, 9, 15),
-      ),
-      StudyFolder(
-        id: 'f_is',
-        name: 'IS',
-        lastOpenedAt: DateTime(2026, 11, 23, 18, 0),
-      ),
-      StudyFolder(
-        id: 'f_ethics',
-        name: 'Ethics',
-        lastOpenedAt: DateTime(2026, 11, 22, 14, 0),
-      ),
-      StudyFolder(
-        id: 'f_spanish',
-        name: 'Spanish',
-        lastOpenedAt: DateTime(2026, 11, 21, 11, 20),
-      ),
-    ];
-  }
-
-  List<Flashcard> _buildDemoCards() {
-    return [
-      Flashcard(
-        id: 'c1',
-        question: 'Newton-Raphson iteration formula?',
-        answer: 'x_{n+1} = x_n - f(x_n) / f\'(x_n)',
-        folderId: 'f_nummath',
-        sourceFileName: 'root_finding_methods.pdf',
-        difficulty: CardDifficulty.blue,
-        isMastered: true,
-      ),
-      Flashcard(
-        id: 'c2',
-        question: 'When does fixed-point iteration converge?',
-        answer: 'When |g\'(x)| < 1 near the root.',
-        folderId: 'f_nummath',
-        sourceFileName: 'root_finding_methods.pdf',
-        difficulty: CardDifficulty.pink,
-      ),
-      Flashcard(
-        id: 'c3',
-        question: 'Trapezoidal rule error bound dependency?',
-        answer: 'Proportional to h^2 and max |f\'\'(x)| on [a, b].',
-        folderId: 'f_nummath',
-        sourceFileName: 'numerical_integration.pdf',
-        difficulty: CardDifficulty.none,
-      ),
-      Flashcard(
-        id: 'c4',
-        question: 'Difference between StatelessWidget and StatefulWidget?',
-        answer: 'StatelessWidget is immutable across rebuilds; StatefulWidget holds mutable State.',
-        folderId: 'f_appdev',
-        sourceFileName: 'flutter_state.md',
-        difficulty: CardDifficulty.blue,
-      ),
-      Flashcard(
-        id: 'c5',
-        question: 'What is a closure in lexical scoping?',
-        answer: 'A function bundled together with references to its surrounding lexical environment.',
-        folderId: null,
-        sourceFileName: 'lecture_notes_week4.pdf',
-        difficulty: CardDifficulty.pink,
-      ),
-      Flashcard(
-        id: 'c6',
-        question: 'Tail call optimization prerequisite?',
-        answer: 'The recursive call must be the final operation returning directly without extra work.',
-        folderId: null,
-        sourceFileName: 'lecture_notes_week4.pdf',
-        difficulty: CardDifficulty.none,
-      ),
-    ];
   }
 
   List<StudyFolder> get _sortedFolders {
@@ -264,14 +182,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     return _cardsInFolder(folder.id);
   }
 
-  Map<String, List<Flashcard>> get _unsortedBySourceFile {
-    final map = <String, List<Flashcard>>{};
-    for (final card in _cards.where((c) => c.folderId == null)) {
-      map.putIfAbsent(card.sourceFileName, () => []).add(card);
-    }
-    return map;
-  }
-
   double _folderProgressPercent(String folderId) {
     final deck = _cardsInFolder(folderId);
     if (deck.isEmpty) return 0;
@@ -286,6 +196,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     setState(() {
       _activeFolderId = folderId;
       _revealedCardIds.clear();
+      _isEditingDeckNames = false;
       folder.lastOpenedAt = now;
       final deck = _cardsInFolder(folderId);
       _activeCardId = deck.isNotEmpty ? deck.first.id : null;
@@ -306,8 +217,47 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       _activeFolderId = null;
       _activeCardId = null;
       _revealedCardIds.clear();
+      _isEditingDeckNames = false;
       _viewMode = AppViewMode.mainHome;
     });
+  }
+
+  Future<void> _renameFolder(String folderId, String newName) async {
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) return;
+
+    final index = _folders.indexWhere((f) => f.id == folderId);
+    if (index < 0) return;
+
+    final existing = _folders[index];
+    if (existing.name == trimmed) return;
+
+    setState(() {
+      _folders[index] = StudyFolder(
+        id: existing.id,
+        name: trimmed,
+        lastOpenedAt: existing.lastOpenedAt,
+      );
+    });
+    context.read<FlashcardController>().replaceWorkspace(
+      folders: _folders,
+      cards: _cards,
+    );
+
+    final uid = _firebaseUser?.uid;
+    if (uid != null) {
+      try {
+        await _userDoc(uid)
+            .collection('folders')
+            .doc(folderId)
+            .update({'name': trimmed});
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Renamed locally, cloud sync failed: $error')),
+        );
+      }
+    }
   }
 
   Future<void> _createFolderDialog() async {
@@ -315,14 +265,19 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New Folder'),
+        title: const Text('New Deck'),
         content: TextField(
           controller: controller,
           autofocus: true,
           decoration: const InputDecoration(
             hintText: 'e.g., Operating Systems',
           ),
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+          onSubmitted: (value) {
+            FocusManager.instance.primaryFocus?.unfocus();
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) Navigator.pop(context, value.trim());
+            });
+          },
         ),
         actions: [
           TextButton(
@@ -358,27 +313,46 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
   }
 
-  Future<void> _showSortSheet() async {
-    final selected = await showModalBottomSheet<FolderSortOption>(
+  Future<void> _showEditOptionsSheet() async {
+    await showModalBottomSheet<void>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, size: 20),
+              title: const Text(
+                'Edit / Change Deck Name',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Click on a deck name to rename it',
+                style: TextStyle(fontSize: 12),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _isEditingDeckNames = true);
+              },
+            ),
+            const Divider(height: 1),
             const ListTile(
               title: Text(
-                'Sort Folders By',
+                'Sort Decks By',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
             RadioGroup<FolderSortOption>(
               groupValue: _sortOption,
               onChanged: (value) {
-                if (value != null) Navigator.pop(context, value);
+                if (value != null) {
+                  Navigator.pop(context);
+                  setState(() => _sortOption = value);
+                }
               },
-              child: Column(
+              child: const Column(
                 mainAxisSize: MainAxisSize.min,
-                children: const [
+                children: [
                   RadioListTile<FolderSortOption>(
                     title: Text('Most Recent'),
                     value: FolderSortOption.mostRecent,
@@ -398,13 +372,25 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         ),
       ),
     );
-
-    if (selected != null) {
-      setState(() => _sortOption = selected);
-    }
   }
 
-  Future<void> _handleFileDropOrUpload() async {
+  Future<int?> _showCardCountDialog({
+    required int fileCount,
+    required String firstFileName,
+  }) {
+    final subtitle = fileCount == 1
+        ? firstFileName
+        : '$fileCount PDF files selected';
+
+    return showDialog<int>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.28),
+      builder: (_) => _CardCountDialog(subtitle: subtitle),
+    );
+  }
+
+  Future<void> _handleFileUpload() async {
     const configuredApiKey = String.fromEnvironment('GEMINI_API_KEY');
     final apiKey = configuredApiKey.trim();
     if (apiKey.isEmpty) {
@@ -451,30 +437,83 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       return;
     }
 
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      SnackBar(content: Text('Processing ${filesToImport.length} PDF(s)...')),
+    setState(() {
+      _isUploading = true;
+      _uploadProgress = 0.12;
+      _uploadStatus = 'Reading ${filesToImport.first.name}...';
+    });
+
+    final rawFiles = <Uint8ListWithName>[];
+    try {
+      for (int i = 0; i < filesToImport.length; i++) {
+        final file = filesToImport[i];
+        if (mounted) {
+          setState(() {
+            _uploadProgress =
+                0.15 + (0.25 * ((i + 1) / filesToImport.length));
+            _uploadStatus = 'Reading ${file.name}...';
+          });
+        }
+        final bytes = await file.readBytes();
+        rawFiles.add(Uint8ListWithName(bytes: bytes, name: file.name));
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isUploading = false;
+        _uploadProgress = 0.0;
+        _uploadStatus = '';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not read selected PDF(s): $error')),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _uploadProgress = 0.45;
+      _uploadStatus = 'Select number of flashcards...';
+    });
+
+    final targetCardCount = await _showCardCountDialog(
+      fileCount: filesToImport.length,
+      firstFileName: filesToImport.first.name,
     );
+
+    if (!mounted) return;
+    if (targetCardCount == null) {
+      setState(() {
+        _isUploading = false;
+        _uploadProgress = 0.0;
+        _uploadStatus = '';
+      });
+      return;
+    }
+
+    setState(() {
+      _uploadProgress = 0.60;
+      _uploadStatus = 'Generating $targetCardCount flashcards...';
+    });
 
     late final List<Flashcard> generatedCards;
     try {
-      final files = <Uint8ListWithName>[];
-      for (final file in filesToImport) {
-        final bytes = await file.readBytes();
-        files.add(Uint8ListWithName(bytes: bytes, name: file.name));
-      }
-
       generatedCards = await context
           .read<FlashcardController>()
           .generateFlashcardsFromPdfs(
-            files,
+            rawFiles,
             apiKey: apiKey,
-            targetTotalCards: 15,
+            targetTotalCards: targetCardCount,
           );
     } catch (error) {
       if (!mounted) return;
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
+      setState(() {
+        _isUploading = false;
+        _uploadProgress = 0.0;
+        _uploadStatus = '';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not generate flashcards: $error')),
       );
       return;
@@ -482,8 +521,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
     if (!mounted) return;
     if (generatedCards.isEmpty) {
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
+      setState(() {
+        _isUploading = false;
+        _uploadProgress = 0.0;
+        _uploadStatus = '';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('The selected PDFs produced no flashcards.'),
         ),
@@ -491,119 +534,136 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       return;
     }
 
-    final newCards = generatedCards;
-
     setState(() {
-      _cards.addAll(newCards);
-      _expandedSourceFiles.addAll(filesToImport.map((file) => file.name));
+      _uploadProgress = 1.0;
+      _uploadStatus = 'Upload complete!';
     });
 
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+
+    setState(() {
+      _isUploading = false;
+      _uploadProgress = 0.0;
+      _uploadStatus = '';
+    });
+
+    if (skippedDuplicates > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Skipped $skippedDuplicates duplicate PDF(s).'),
+        ),
+      );
+    }
+
+    final pendingByFile = <String, List<Flashcard>>{};
+    for (final card in generatedCards) {
+      final source = card.sourceFileName.isEmpty
+          ? filesToImport.first.name
+          : card.sourceFileName;
+      pendingByFile.putIfAbsent(source, () => []).add(card);
+    }
+
+    await showUploadFolderAssignmentDialog(
+      context,
+      pendingFilesBySource: pendingByFile,
+      initialFolders: _sortedFolders,
+      getFolderCardCount: (folderId) => _cardsInFolder(folderId).length,
+      onAssignToExistingFolder: _assignUploadedFileToFolder,
+      onCreateFolderAndAssign: _createFolderAndAssignUploadedFile,
+    );
+  }
+
+  Future<void> _assignUploadedFileToFolder(
+    String sourceFileName,
+    List<Flashcard> cards,
+    String targetFolderId,
+  ) async {
+    final now = DateTime.now();
+    for (final card in cards) {
+      card.folderId = targetFolderId;
+      card.updatedAt = now;
+    }
+
+    setState(() {
+      _cards.addAll(cards);
+    });
+    context.read<FlashcardController>().replaceWorkspace(
+      folders: _folders,
+      cards: _cards,
+    );
+
     final uid = _firebaseUser?.uid;
-    if (uid != null) {
+    if (uid != null && cards.isNotEmpty) {
       try {
         final batch = FirebaseFirestore.instance.batch();
-        for (final card in newCards) {
+        for (final card in cards) {
           final ref = _userDoc(uid).collection('flashcards').doc(card.id);
           batch.set(ref, card.toFirestore());
         }
         await batch.commit();
       } catch (error) {
         if (!mounted) return;
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Cards were generated, but cloud sync failed: $error',
-            ),
-          ),
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Saved locally, cloud sync failed: $error')),
         );
-        return;
       }
     }
-
-    if (!mounted) return;
-    messenger.hideCurrentSnackBar();
-    final duplicateMessage = skippedDuplicates == 0
-        ? ''
-        : ' Skipped $skippedDuplicates duplicate PDF(s).';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Generated ${newCards.length} flashcards from ${filesToImport.length} PDF(s).$duplicateMessage',
-        ),
-      ),
-    );
   }
 
-  Future<void> _moveSourceGroupToFolder(
+  Future<StudyFolder?> _createFolderAndAssignUploadedFile(
+    String folderName,
     String sourceFileName,
-    String targetFolderId,
+    List<Flashcard> cards,
   ) async {
-    final movedCards = <Flashcard>[];
+    final trimmed = folderName.trim();
+    if (trimmed.isEmpty) return null;
+
     final now = DateTime.now();
+    final newFolder = StudyFolder(
+      id: 'f_${now.microsecondsSinceEpoch}',
+      name: trimmed,
+      lastOpenedAt: now,
+    );
+
+    for (final card in cards) {
+      card.folderId = newFolder.id;
+      card.updatedAt = now;
+    }
 
     setState(() {
-      for (final card in _cards) {
-        if (card.folderId == null && card.sourceFileName == sourceFileName) {
-          card.folderId = targetFolderId;
-          card.updatedAt = now;
-          movedCards.add(card);
-        }
-      }
+      _folders.add(newFolder);
+      _cards.addAll(cards);
     });
-    context.read<FlashcardController>().moveCardsToFolder(
-      sourceFileName,
-      targetFolderId,
+    context.read<FlashcardController>().replaceWorkspace(
+      folders: _folders,
+      cards: _cards,
     );
 
     final uid = _firebaseUser?.uid;
-    if (uid != null && movedCards.isNotEmpty) {
-      final batch = FirebaseFirestore.instance.batch();
-      for (final card in movedCards) {
-        final ref = _userDoc(uid).collection('flashcards').doc(card.id);
-        batch.update(ref, {
-          'folderId': targetFolderId,
-          'updatedAt': Timestamp.fromDate(now),
-        });
-      }
-      await batch.commit();
-    }
-  }
-
-  Future<void> _resetFolderProgress(String folderId) async {
-    final updatedCards = <Flashcard>[];
-
-    setState(() {
-      for (final card in _cards) {
-        if (card.folderId == folderId) {
-          card.isMastered = false;
-          card.resetReviewSchedule();
-          updatedCards.add(card);
+    if (uid != null) {
+      try {
+        final batch = FirebaseFirestore.instance.batch();
+        batch.set(
+          _userDoc(uid).collection('folders').doc(newFolder.id),
+          newFolder.toFirestore(),
+        );
+        for (final card in cards) {
+          batch.set(
+            _userDoc(uid).collection('flashcards').doc(card.id),
+            card.toFirestore(),
+          );
         }
+        await batch.commit();
+      } catch (error) {
+        if (!mounted) return newFolder;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Saved locally, cloud sync failed: $error')),
+        );
       }
-    });
-    context.read<FlashcardController>().resetFolderProgress(folderId);
-
-    final uid = _firebaseUser?.uid;
-    if (uid != null && updatedCards.isNotEmpty) {
-      final batch = FirebaseFirestore.instance.batch();
-      for (final card in updatedCards) {
-        final ref = _userDoc(uid).collection('flashcards').doc(card.id);
-        batch.update(ref, {
-          'isMastered': false,
-          ...card.reviewScheduleToFirestore(),
-        });
-      }
-      await batch.commit();
     }
 
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Folder progress reset.')));
-  }
-
-  void _openAuthDialog() {
-    showAuthDialog(context, onLogin: _handleLogin, onSignUp: _handleSignUp);
+    return newFolder;
   }
 
   Future<String?> _handleSignUp(String username, String password) async {
@@ -628,7 +688,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       }
 
       if (!mounted) return null;
-      setState(() => _signedInUser = name);
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() {
+        _firebaseUser = cred.user;
+        _signedInUser = name;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Account created. Welcome, $name.')),
       );
@@ -666,7 +730,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           ? _displayNameForUser(cred.user!)
           : name;
       if (!mounted) return null;
-      setState(() => _signedInUser = display);
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() {
+        _firebaseUser = cred.user;
+        _signedInUser = display;
+      });
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Welcome back, $display.')));
       return null;
@@ -683,46 +751,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   }
 
   Future<void> _signOut() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Signed out.')));
-  }
-
-  Future<void> _saveProgress() async {
-    final uid = _firebaseUser?.uid;
-    if (uid == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Sign in first so your folders and progress sync to Firebase.',
-          ),
-        ),
-      );
-      return;
-    }
-
-    final batch = FirebaseFirestore.instance.batch();
-    for (final folder in _folders) {
-      batch.set(
-        _userDoc(uid).collection('folders').doc(folder.id),
-        folder.toFirestore(),
-      );
-    }
-    for (final card in _cards) {
-      batch.set(
-        _userDoc(uid).collection('flashcards').doc(card.id),
-        card.toFirestore(),
-      );
-    }
-    await batch.commit();
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('All folders and progress synced to Firebase.'),
-      ),
-    );
   }
 
   Future<void> _toggleCardMastered(String cardId) async {
@@ -732,6 +765,24 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     context.read<FlashcardController>().toggleCardMastered(cardId);
     card.updatedAt = now;
     setState(() {});
+
+    if (card.isMastered &&
+        _viewMode == AppViewMode.folderContent &&
+        _activeCardId == cardId) {
+      final deck = _activeFolderCards;
+      final currentIndex = deck.indexWhere((c) => c.id == cardId);
+      if (currentIndex >= 0 && currentIndex + 1 < deck.length) {
+        final nextCardId = deck[currentIndex + 1].id;
+        Future<void>.delayed(const Duration(milliseconds: 250), () {
+          if (!mounted) return;
+          if (_viewMode == AppViewMode.folderContent &&
+              _activeCardId == cardId &&
+              card.isMastered) {
+            setState(() => _activeCardId = nextCardId);
+          }
+        });
+      }
+    }
 
     final uid = _firebaseUser?.uid;
     if (uid != null) {
@@ -831,145 +882,43 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
   }
 
-  Future<void> _openImportShareDialog() async {
-    await showDialog<void>(
-      context: context,
-      builder: (context) => DefaultTabController(
-        length: 2,
-        child: AlertDialog(
-          title: const Text('Import / Share Folder'),
-          content: SizedBox(
-            width: 440,
-            height: 310,
-            child: Column(
+  @override
+  Widget build(BuildContext context) {
+    final activeUser = _signedInUser;
+    final isAuthenticated = _firebaseUser != null || activeUser != null;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: isAuthenticated
+          ? Column(
               children: [
-                const TabBar(
-                  tabs: [
-                    Tab(text: 'Export / Share'),
-                    Tab(text: 'Import Deck'),
-                  ],
+                TopHeaderBar(
+                  onLogoTap: _returnToHome,
+                  signedInUser: activeUser ?? 'User',
+                  onSignOutTap: _signOut,
                 ),
                 Expanded(
-                  child: TabBarView(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ExportFolderTab(folders: _folders, cards: _cards),
-                      ImportFolderTab(onImportJson: _importFolderFromJsonText),
+                      SizedBox(
+                        width:
+                            (_activeFolder != null &&
+                                _viewMode != AppViewMode.mainHome)
+                            ? _sidebarWidthInFolder
+                            : _sidebarWidth,
+                        child: _buildSidebar(),
+                      ),
+                      Expanded(child: _buildMainBody()),
                     ],
                   ),
                 ),
               ],
+            )
+          : LoginPage(
+              onLogin: _handleLogin,
+              onSignUp: _handleSignUp,
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<String?> _importFolderFromJsonText(String rawJson) async {
-    try {
-      final decoded = jsonDecode(rawJson);
-      if (decoded is! Map<String, dynamic>) {
-        return 'Invalid deck JSON format.';
-      }
-      if (decoded['format'] != null &&
-          decoded['format'] != 'flashcard_folder_v1') {
-        return 'Unsupported deck format.';
-      }
-
-      String baseName = (decoded['folderName'] ?? 'Shared Folder').toString();
-      if (baseName.trim().isEmpty) baseName = 'Shared Folder';
-
-      final existingNames = _folders.map((f) => f.name.toLowerCase()).toSet();
-      String uniqueName = baseName;
-      int suffix = 1;
-      while (existingNames.contains(uniqueName.toLowerCase())) {
-        uniqueName = '$baseName ($suffix)';
-        suffix++;
-      }
-
-      final newFolderId = 'f_${DateTime.now().microsecondsSinceEpoch}';
-      final newFolder = StudyFolder(id: newFolderId, name: uniqueName);
-      final rawCards = (decoded['cards'] as List<dynamic>? ?? []);
-      final importedCards = rawCards
-          .where((m) => m is Map)
-          .map(
-            (m) => Flashcard.fromImportJson(
-              Map<String, dynamic>.from(m as Map),
-              targetFolderId: newFolderId,
-            ),
-          )
-          .toList();
-
-      final uid = _firebaseUser?.uid;
-      if (uid != null) {
-        final batch = FirebaseFirestore.instance.batch();
-        batch.set(
-          _userDoc(uid).collection('folders').doc(newFolder.id),
-          newFolder.toFirestore(),
-        );
-        for (final card in importedCards) {
-          batch.set(
-            _userDoc(uid).collection('flashcards').doc(card.id),
-            card.toFirestore(),
-          );
-        }
-        await batch.commit();
-      }
-
-      if (!mounted) return null;
-      setState(() {
-        _folders.add(newFolder);
-        _cards.addAll(importedCards);
-      });
-      context.read<FlashcardController>().addImportedFolder(
-        newFolder,
-        importedCards,
-      );
-      return null;
-    } catch (e) {
-      return 'Could not parse deck JSON: $e';
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        children: [
-          TopHeaderBar(
-            selectedLang: _selectedLang,
-            onLogoTap: _returnToHome,
-            onLangChanged: (v) {
-              if (v != null) setState(() => _selectedLang = v);
-            },
-            onSignUpTap: _openAuthDialog,
-            signedInUser: _signedInUser,
-            onSignOutTap: _signOut,
-          ),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width:
-                      (_activeFolder != null &&
-                          _viewMode != AppViewMode.mainHome)
-                      ? _sidebarWidthInFolder
-                      : _sidebarWidth,
-                  child: _buildSidebar(),
-                ),
-                Expanded(child: _buildMainBody()),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -988,38 +937,67 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         children: [
           Row(
             children: [
-              ElevatedButton(
-                onPressed: _showSortSheet,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.ink,
-                  elevation: 0,
-                  side: const BorderSide(color: AppColors.border),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
+              if (!isInsideFolder && !_isEditingDeckNames)
+                ElevatedButton(
+                  onPressed: _showEditOptionsSheet,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.ink,
+                    elevation: 0,
+                    side: const BorderSide(color: AppColors.border),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  child: const Text(
+                    'EDIT',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                 ),
-                child: const Text(
-                  'EDIT',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.8,
+              if (!isInsideFolder && _isEditingDeckNames)
+                ElevatedButton(
+                  onPressed: () {
+                    FocusScope.of(context).unfocus();
+                    setState(() => _isEditingDeckNames = false);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.ink,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text(
+                    'DONE',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                 ),
-              ),
-              if (isInsideFolder) ...[
-                const SizedBox(width: 8),
+              if (isInsideFolder)
                 TextButton.icon(
                   onPressed: _returnToHome,
                   icon: const Icon(Icons.arrow_back, size: 14),
-                  label: const Text('Folders', style: TextStyle(fontSize: 11)),
+                  label: const Text('Decks', style: TextStyle(fontSize: 11)),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.textSecondary,
                     padding: const EdgeInsets.symmetric(
@@ -1030,7 +1008,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ),
-              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -1051,42 +1028,15 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     folders: _sortedFolders,
                     activeFolderId: _activeFolderId,
                     cardsInFolder: _cardsInFolder,
-                    unsortedBySourceFile: _unsortedBySourceFile,
-                    expandedSourceFiles: _expandedSourceFiles,
+                    unsortedBySourceFile: const {},
+                    expandedSourceFiles: const {},
+                    isEditingNames: _isEditingDeckNames,
+                    onRenameFolder: _renameFolder,
                     onFolderTap: (f) => _openFolder(f.id),
                     onAddFolderTap: _createFolderDialog,
-                    onToggleSourceFile: (fileName) {
-                      setState(() {
-                        if (_expandedSourceFiles.contains(fileName)) {
-                          _expandedSourceFiles.remove(fileName);
-                        } else {
-                          _expandedSourceFiles.add(fileName);
-                        }
-                      });
-                    },
-                    onMoveSourceGroupToFolder: _moveSourceGroupToFolder,
+                    onToggleSourceFile: (_) {},
+                    onMoveSourceGroupToFolder: (_, _) {},
                   ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _openImportShareDialog,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.ink,
-                elevation: 0,
-                side: const BorderSide(color: AppColors.border),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Import / Share Folder',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-              ),
-            ),
           ),
         ],
       ),
@@ -1096,7 +1046,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   Widget _buildMainBody() {
     switch (_viewMode) {
       case AppViewMode.mainHome:
-        return MainHomeBody(onDropOrUploadTap: _handleFileDropOrUpload);
+        return MainHomeBody(
+          onUploadTap: _handleFileUpload,
+          isUploading: _isUploading,
+          uploadProgress: _uploadProgress,
+          uploadStatus: _uploadStatus,
+        );
       case AppViewMode.folderContent:
         final folder = _activeFolder;
         if (folder == null) return const SizedBox.shrink();
@@ -1113,20 +1068,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           progressPercent: _folderProgressPercent(folder.id),
           cards: deck,
           activeCardId: currentCard?.id,
-          showExportedOwnerDifficulties: _showExportedOwnerDifficulties,
-          onToggleExportedOwnerDifficulties: () {
-            setState(() {
-              _showExportedOwnerDifficulties = !_showExportedOwnerDifficulties;
-            });
-          },
           onViewAllTap: () {
             setState(() {
               _revealedCardIds.clear();
               _viewMode = AppViewMode.folderTileView;
             });
           },
-          onSaveProgressTap: _saveProgress,
-          onResetTap: () => _resetFolderProgress(folder.id),
           onSelectCard: (cardId) => setState(() => _activeCardId = cardId),
           onCardToggleMastered: _toggleCardMastered,
         );
@@ -1139,12 +1086,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           cards: _activeFolderCards,
           progressPercent: _folderProgressPercent(folder.id),
           revealedCardIds: _revealedCardIds,
-          showExportedOwnerDifficulties: _showExportedOwnerDifficulties,
           onBackToSingleView: () {
             setState(() => _viewMode = AppViewMode.folderContent);
           },
-          onSaveProgressTap: _saveProgress,
-          onResetTap: () => _resetFolderProgress(folder.id),
           onToggleSingleCardAnswer: (cardId) {
             setState(() {
               if (_revealedCardIds.contains(cardId)) {
@@ -1159,5 +1103,226 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           onCardToggleMastered: _toggleCardMastered,
         );
     }
+  }
+}
+
+class _CardCountDialog extends StatefulWidget {
+  final String subtitle;
+
+  const _CardCountDialog({required this.subtitle});
+
+  @override
+  State<_CardCountDialog> createState() => _CardCountDialogState();
+}
+
+class _CardCountDialogState extends State<_CardCountDialog> {
+  final TextEditingController _controller = TextEditingController(text: '15');
+  final FocusNode _focusNode = FocusNode();
+  String? _errorText;
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_isSubmitting) return;
+    final parsed = int.tryParse(_controller.text.trim());
+    if (parsed == null || parsed < 1 || parsed > 50) {
+      setState(() {
+        _errorText = 'Enter a number between 1 and 50.';
+      });
+      return;
+    }
+
+    _isSubmitting = true;
+    _focusNode.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        Navigator.of(context).pop(parsed);
+      }
+    });
+  }
+
+  void _cancel() {
+    if (_isSubmitting) return;
+    _isSubmitting = true;
+    _focusNode.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        Navigator.of(context).pop(null);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.all(24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Icon(
+                      Icons.style_outlined,
+                      size: 18,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Flashcards to Generate',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _controller,
+                focusNode: _focusNode,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                ],
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.ink,
+                ),
+                onChanged: (_) {
+                  if (_errorText != null) {
+                    setState(() => _errorText = null);
+                  }
+                },
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: 'Number of cards (1–50)',
+                  hintText: 'e.g., 15',
+                  suffixText: 'cards',
+                  errorText: _errorText,
+                  labelStyle: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                  hintStyle: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textTertiary,
+                  ),
+                  suffixStyle: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.border,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.border,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.ink,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: _cancel,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                    ),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: _submit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.ink,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text(
+                      'Generate',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
