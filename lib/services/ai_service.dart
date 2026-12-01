@@ -8,14 +8,17 @@ import '../models/parsed_document.dart';
 import 'document_parser/pdf_extraction_service.dart';
 
 class AiService {
+  static const String _envApiKey = String.fromEnvironment('GEMINI_API_KEY');
+
   final String apiKey;
   final PdfExtractionService _pdfHelper = PdfExtractionService();
 
   DateTime? _lastRequestStartTime;
   static const Duration _minRequestInterval = Duration(milliseconds: 4200);
 
-  AiService({required this.apiKey});
-
+  AiService({String? apiKey})
+      : apiKey = (apiKey != null && apiKey.isNotEmpty) ? apiKey : _envApiKey;
+      
   static const String _endpoint =
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
 
