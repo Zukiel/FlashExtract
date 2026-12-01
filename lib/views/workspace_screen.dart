@@ -263,6 +263,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   }
 
   Future<void> _createFolderDialog() async {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
@@ -271,6 +272,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
+          style: isMobile ? const TextStyle(fontSize: 16) : null,
           decoration: const InputDecoration(
             hintText: 'e.g., Operating Systems',
           ),
