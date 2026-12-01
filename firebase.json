@@ -1,0 +1,39 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "flashextract-app",
+          "appId": "1:458727854731:android:edffbb026e2066e6947a8e",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "flashextract-app",
+          "configurations": {
+            "android": "1:458727854731:android:edffbb026e2066e6947a8e",
+            "ios": "1:458727854731:ios:c7e3a2d0ab17a119947a8e",
+            "macos": "1:458727854731:ios:c7e3a2d0ab17a119947a8e",
+            "web": "1:458727854731:web:83a40699bcd59d66947a8e",
+            "windows": "1:458727854731:web:d6052cb83228726f947a8e"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
