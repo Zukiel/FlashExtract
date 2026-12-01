@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../services/document_parser/parsed_document.dart';
+
+import '../models/parsed_document.dart';
 import '../services/document_parser/pdf_extraction_service.dart';
 
 class ParserTestScreen extends StatefulWidget {
@@ -64,10 +65,7 @@ class _ParserTestScreenState extends State<ParserTestScreen> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: _buildBody(),
-      ),
+      body: Padding(padding: const EdgeInsets.all(16.0), child: _buildBody()),
     );
   }
 
@@ -122,10 +120,26 @@ class _ParserTestScreenState extends State<ParserTestScreen> {
           spacing: 12,
           runSpacing: 8,
           children: [
-            _MetricChip(label: 'File', value: doc.fileName, icon: Icons.description),
-            _MetricChip(label: 'Pages', value: '${doc.pageCount}', icon: Icons.layers),
-            _MetricChip(label: 'Words', value: '$wordCount', icon: Icons.text_fields),
-            _MetricChip(label: 'Chunks', value: '${doc.chunks.length}', icon: Icons.segment),
+            _MetricChip(
+              label: 'File',
+              value: doc.fileName,
+              icon: Icons.description,
+            ),
+            _MetricChip(
+              label: 'Pages',
+              value: '${doc.pageCount}',
+              icon: Icons.layers,
+            ),
+            _MetricChip(
+              label: 'Words',
+              value: '$wordCount',
+              icon: Icons.text_fields,
+            ),
+            _MetricChip(
+              label: 'Chunks',
+              value: '${doc.chunks.length}',
+              icon: Icons.segment,
+            ),
             if (_extractionTime != null)
               _MetricChip(
                 label: 'Speed',
@@ -134,17 +148,23 @@ class _ParserTestScreenState extends State<ParserTestScreen> {
               ),
             Chip(
               avatar: Icon(
-                doc.requiresVisionFallback ? Icons.image_search : Icons.check_circle,
+                doc.requiresVisionFallback
+                    ? Icons.image_search
+                    : Icons.check_circle,
                 color: Colors.white,
                 size: 18,
               ),
-              backgroundColor:
-                  doc.requiresVisionFallback ? Colors.orange.shade700 : Colors.green.shade700,
+              backgroundColor: doc.requiresVisionFallback
+                  ? Colors.orange.shade700
+                  : Colors.green.shade700,
               label: Text(
                 doc.requiresVisionFallback
                     ? 'Route: Gemini Vision (Image/Scan Heavy)'
                     : 'Route: Standard Text Chunks',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             if (doc.hasAnyImagePages)
@@ -170,7 +190,8 @@ class _ParserTestScreenState extends State<ParserTestScreen> {
                 return ChoiceChip(
                   label: Text('Chunk ${index + 1}'),
                   selected: isSelected,
-                  onSelected: (_) => setState(() => _selectedChunkIndex = index),
+                  onSelected: (_) =>
+                      setState(() => _selectedChunkIndex = index),
                 );
               },
             ),
@@ -192,7 +213,11 @@ class _ParserTestScreenState extends State<ParserTestScreen> {
                 doc.chunks.isEmpty
                     ? '[No selectable text extracted — this file will be handled by Gemini Vision fallback.]'
                     : doc.chunks[_selectedChunkIndex],
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 13, height: 1.5),
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 13,
+                  height: 1.5,
+                ),
               ),
             ),
           ),
@@ -215,9 +240,6 @@ class _MetricChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Chip(
-      avatar: Icon(icon, size: 18),
-      label: Text('$label: $value'),
-    );
+    return Chip(avatar: Icon(icon, size: 18), label: Text('$label: $value'));
   }
 }

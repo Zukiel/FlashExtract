@@ -4,17 +4,15 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'auth_dialog.dart';
-import 'file_import.dart';
+import '../controllers/flashcard_controller.dart';
+import '../services/file_import_service.dart';
 import 'folders_and_flashcards.dart';
 import 'main_body.dart';
-import 'models/flashcard.dart';
-import 'models/question_answer.dart';
-import 'services/ai_service.dart';
-import 'services/document_parser/parsed_document.dart';
-import 'services/document_parser/pdf_extraction_service.dart';
-import 'services/spaced_repetition_service.dart';
+import '../models/flashcard.dart';
+import '../models/study_folder.dart';
 import 'sidebar.dart';
 import 'theme.dart';
 
@@ -35,9 +33,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   FolderSortOption _sortOption = FolderSortOption.mostRecent;
   String? _activeFolderId;
   String? _activeCardId;
-  CardDifficulty _activeDifficultyFilter = CardDifficulty.none;
 
-  bool _showAllAnswersNumbered = false;
   bool _showExportedOwnerDifficulties = true;
   final Set<String> _revealedCardIds = {};
   final Set<String> _expandedSourceFiles = {'lecture_notes_week4.pdf'};
@@ -49,7 +45,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   String? _signedInUser;
 
   late List<StudyFolder> _folders = _buildDemoFolders();
-  late List<FlashcardItem> _cards = _buildDemoCards();
+  late List<Flashcard> _cards = _buildDemoCards();
 
   @override
   void initState() {
@@ -57,6 +53,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     _authSub = FirebaseAuth.instance.authStateChanges().listen((user) async {
       if (!mounted) return;
       if (user == null) {
+        if (mounted) {
+          context.read<FlashcardController>().replaceWorkspace(
+            folders: _buildDemoFolders(),
+            cards: _buildDemoCards(),
+          );
+        }
         setState(() {
           _firebaseUser = null;
           _signedInUser = null;
@@ -115,12 +117,16 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             .map((doc) => StudyFolder.fromFirestore(doc))
             .toList();
         _cards = cardsSnap.docs
-            .map((doc) => FlashcardItem.fromFirestore(doc))
+            .map((doc) => Flashcard.fromFirestore(doc))
             .toList();
         _activeFolderId = null;
         _activeCardId = null;
         _viewMode = AppViewMode.mainHome;
       });
+      context.read<FlashcardController>().replaceWorkspace(
+        folders: _folders,
+        cards: _cards,
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -164,9 +170,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     ];
   }
 
-  List<FlashcardItem> _buildDemoCards() {
+  List<Flashcard> _buildDemoCards() {
     return [
-      FlashcardItem(
+      Flashcard(
         id: 'c1',
         question: 'Newton-Raphson iteration formula?',
         answer: 'x_{n+1} = x_n - f(x_n) / f\'(x_n)',
@@ -175,7 +181,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         difficulty: CardDifficulty.blue,
         isMastered: true,
       ),
-      FlashcardItem(
+      Flashcard(
         id: 'c2',
         question: 'When does fixed-point iteration converge?',
         answer: 'When |g\'(x)| < 1 near the root.',
@@ -183,7 +189,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         sourceFileName: 'root_finding_methods.pdf',
         difficulty: CardDifficulty.pink,
       ),
-      FlashcardItem(
+      Flashcard(
         id: 'c3',
         question: 'Trapezoidal rule error bound dependency?',
         answer: 'Proportional to h^2 and max |f\'\'(x)| on [a, b].',
@@ -191,7 +197,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         sourceFileName: 'numerical_integration.pdf',
         difficulty: CardDifficulty.none,
       ),
-      FlashcardItem(
+      Flashcard(
         id: 'c4',
         question: 'Difference between StatelessWidget and StatefulWidget?',
         answer: 'StatelessWidget is immutable across rebuilds; StatefulWidget holds mutable State.',
@@ -199,7 +205,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         sourceFileName: 'flutter_state.md',
         difficulty: CardDifficulty.blue,
       ),
-      FlashcardItem(
+      Flashcard(
         id: 'c5',
         question: 'What is a closure in lexical scoping?',
         answer: 'A function bundled together with references to its surrounding lexical environment.',
@@ -207,7 +213,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         sourceFileName: 'lecture_notes_week4.pdf',
         difficulty: CardDifficulty.pink,
       ),
-      FlashcardItem(
+      Flashcard(
         id: 'c6',
         question: 'Tail call optimization prerequisite?',
         answer: 'The recursive call must be the final operation returning directly without extra work.',
@@ -248,20 +254,18 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     return null;
   }
 
-  List<FlashcardItem> _cardsInFolder(String folderId) {
+  List<Flashcard> _cardsInFolder(String folderId) {
     return _cards.where((c) => c.folderId == folderId).toList();
   }
 
-  List<FlashcardItem> get _activeFolderCards {
+  List<Flashcard> get _activeFolderCards {
     final folder = _activeFolder;
     if (folder == null) return [];
-    final all = _cardsInFolder(folder.id);
-    if (_activeDifficultyFilter == CardDifficulty.none) return all;
-    return all.where((c) => c.difficulty == _activeDifficultyFilter).toList();
+    return _cardsInFolder(folder.id);
   }
 
-  Map<String, List<FlashcardItem>> get _unsortedBySourceFile {
-    final map = <String, List<FlashcardItem>>{};
+  Map<String, List<Flashcard>> get _unsortedBySourceFile {
+    final map = <String, List<Flashcard>>{};
     for (final card in _cards.where((c) => c.folderId == null)) {
       map.putIfAbsent(card.sourceFileName, () => []).add(card);
     }
@@ -281,8 +285,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
     setState(() {
       _activeFolderId = folderId;
-      _activeDifficultyFilter = CardDifficulty.none;
-      _showAllAnswersNumbered = false;
       _revealedCardIds.clear();
       folder.lastOpenedAt = now;
       final deck = _cardsInFolder(folderId);
@@ -303,8 +305,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     setState(() {
       _activeFolderId = null;
       _activeCardId = null;
-      _activeDifficultyFilter = CardDifficulty.none;
-      _showAllAnswersNumbered = false;
       _revealedCardIds.clear();
       _viewMode = AppViewMode.mainHome;
     });
@@ -346,6 +346,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       setState(() {
         _folders.add(newFolder);
       });
+      context.read<FlashcardController>().addFolder(newFolder);
 
       final uid = _firebaseUser?.uid;
       if (uid != null) {
@@ -370,23 +371,28 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
-            RadioListTile<FolderSortOption>(
-              title: const Text('Most Recent'),
-              value: FolderSortOption.mostRecent,
+            RadioGroup<FolderSortOption>(
               groupValue: _sortOption,
-              onChanged: (v) => Navigator.pop(context, v),
-            ),
-            RadioListTile<FolderSortOption>(
-              title: const Text('Number of Flashcards'),
-              value: FolderSortOption.cardCount,
-              groupValue: _sortOption,
-              onChanged: (v) => Navigator.pop(context, v),
-            ),
-            RadioListTile<FolderSortOption>(
-              title: const Text('Alphabetically (A–Z)'),
-              value: FolderSortOption.alphabetical,
-              groupValue: _sortOption,
-              onChanged: (v) => Navigator.pop(context, v),
+              onChanged: (value) {
+                if (value != null) Navigator.pop(context, value);
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  RadioListTile<FolderSortOption>(
+                    title: Text('Most Recent'),
+                    value: FolderSortOption.mostRecent,
+                  ),
+                  RadioListTile<FolderSortOption>(
+                    title: Text('Number of Flashcards'),
+                    value: FolderSortOption.cardCount,
+                  ),
+                  RadioListTile<FolderSortOption>(
+                    title: Text('Alphabetically (A–Z)'),
+                    value: FolderSortOption.alphabetical,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -450,18 +456,21 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       SnackBar(content: Text('Processing ${filesToImport.length} PDF(s)...')),
     );
 
-    late final List<QuestionAnswer> generatedCards;
-    late final List<ParsedDocument> parsedDocuments;
+    late final List<Flashcard> generatedCards;
     try {
-      final parser = PdfExtractionService();
-      parsedDocuments = [];
+      final files = <Uint8ListWithName>[];
       for (final file in filesToImport) {
         final bytes = await file.readBytes();
-        parsedDocuments.add(await parser.extractFromBytes(bytes, file.name));
+        files.add(Uint8ListWithName(bytes: bytes, name: file.name));
       }
 
-      generatedCards = await AiService(apiKey: apiKey)
-          .generateFlashcardsFromBatch(parsedDocuments, targetTotalCards: 15);
+      generatedCards = await context
+          .read<FlashcardController>()
+          .generateFlashcardsFromPdfs(
+            files,
+            apiKey: apiKey,
+            targetTotalCards: 15,
+          );
     } catch (error) {
       if (!mounted) return;
       messenger.hideCurrentSnackBar();
@@ -482,17 +491,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       return;
     }
 
-    final newCards = generatedCards
-        .map(
-          (card) => FlashcardItem(
-            id: card.id,
-            question: card.question,
-            answer: card.answer,
-            folderId: null,
-            sourceFileName: card.sourceFileName ?? filesToImport.first.name,
-          ),
-        )
-        .toList();
+    final newCards = generatedCards;
 
     setState(() {
       _cards.addAll(newCards);
@@ -540,7 +539,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     String sourceFileName,
     String targetFolderId,
   ) async {
-    final movedCards = <FlashcardItem>[];
+    final movedCards = <Flashcard>[];
     final now = DateTime.now();
 
     setState(() {
@@ -552,6 +551,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         }
       }
     });
+    context.read<FlashcardController>().moveCardsToFolder(
+      sourceFileName,
+      targetFolderId,
+    );
 
     final uid = _firebaseUser?.uid;
     if (uid != null && movedCards.isNotEmpty) {
@@ -568,7 +571,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   }
 
   Future<void> _resetFolderProgress(String folderId) async {
-    final updatedCards = <FlashcardItem>[];
+    final updatedCards = <Flashcard>[];
 
     setState(() {
       for (final card in _cards) {
@@ -579,6 +582,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         }
       }
     });
+    context.read<FlashcardController>().resetFolderProgress(folderId);
 
     final uid = _firebaseUser?.uid;
     if (uid != null && updatedCards.isNotEmpty) {
@@ -721,73 +725,28 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     );
   }
 
-  void _toggleDifficultyFilter(CardDifficulty diff) {
-    setState(() {
-      _activeDifficultyFilter = _activeDifficultyFilter == diff
-          ? CardDifficulty.none
-          : diff;
-    });
-  }
-
-  Future<void> _setCardDifficulty(String cardId, CardDifficulty diff) async {
-    final card = _cards.firstWhere((c) => c.id == cardId);
-    final newDiff = card.difficulty == diff ? CardDifficulty.none : diff;
-    final now = DateTime.now();
-
-    setState(() {
-      card.difficulty = newDiff;
-      card.updatedAt = now;
-    });
-
-    final uid = _firebaseUser?.uid;
-    if (uid != null) {
-      await _userDoc(uid).collection('flashcards').doc(cardId).update({
-        'difficulty': newDiff.name,
-        'updatedAt': Timestamp.fromDate(now),
-      });
-    }
-  }
-
   Future<void> _toggleCardMastered(String cardId) async {
     final card = _cards.firstWhere((c) => c.id == cardId);
-    final nextMastered = !card.isMastered;
     final now = DateTime.now();
 
-    setState(() {
-      card.isMastered = nextMastered;
-      card.updatedAt = now;
-      if (nextMastered) {
-        final reviewCard = Flashcard(
-          id: card.id,
-          question: card.question,
-          answer: card.answer,
-          repetitions: card.repetitions,
-          easeFactor: card.easeFactor,
-          intervalDays: card.intervalDays,
-          nextReviewDate: card.nextReviewDate,
-        );
-        SpacedRepetitionService.processReview(reviewCard, 5);
-        card.repetitions = reviewCard.repetitions;
-        card.easeFactor = reviewCard.easeFactor;
-        card.intervalDays = reviewCard.intervalDays;
-        card.nextReviewDate = reviewCard.nextReviewDate;
-      }
-    });
+    context.read<FlashcardController>().toggleCardMastered(cardId);
+    card.updatedAt = now;
+    setState(() {});
 
     final uid = _firebaseUser?.uid;
     if (uid != null) {
       final updates = <String, dynamic>{
-        'isMastered': nextMastered,
+        'isMastered': card.isMastered,
         'updatedAt': Timestamp.fromDate(now),
       };
-      if (nextMastered) {
+      if (card.isMastered) {
         updates.addAll(card.reviewScheduleToFirestore());
       }
       await _userDoc(uid).collection('flashcards').doc(cardId).update(updates);
     }
   }
 
-  Future<void> _editCardDialog(FlashcardItem card) async {
+  Future<void> _editCardDialog(Flashcard card) async {
     final qController = TextEditingController(text: card.question);
     final aController = TextEditingController(text: card.answer);
 
@@ -827,6 +786,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     if (saved == true) {
       final newQ = qController.text.trim();
       final newA = aController.text.trim();
+      if (newQ.isEmpty || newA.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Question and answer cannot be empty.')),
+        );
+        return;
+      }
       final now = DateTime.now();
 
       setState(() {
@@ -834,6 +800,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         card.answer = newA;
         card.updatedAt = now;
       });
+      context.read<FlashcardController>().editCard(card.id, newQ, newA);
 
       final uid = _firebaseUser?.uid;
       if (uid != null) {
@@ -856,6 +823,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             : null;
       }
     });
+    context.read<FlashcardController>().deleteCard(cardId);
 
     final uid = _firebaseUser?.uid;
     if (uid != null) {
@@ -909,6 +877,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       if (decoded is! Map<String, dynamic>) {
         return 'Invalid deck JSON format.';
       }
+      if (decoded['format'] != null &&
+          decoded['format'] != 'flashcard_folder_v1') {
+        return 'Unsupported deck format.';
+      }
 
       String baseName = (decoded['folderName'] ?? 'Shared Folder').toString();
       if (baseName.trim().isEmpty) baseName = 'Shared Folder';
@@ -927,7 +899,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       final importedCards = rawCards
           .where((m) => m is Map)
           .map(
-            (m) => FlashcardItem.fromImportJson(
+            (m) => Flashcard.fromImportJson(
               Map<String, dynamic>.from(m as Map),
               targetFolderId: newFolderId,
             ),
@@ -950,6 +922,15 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         await batch.commit();
       }
 
+      if (!mounted) return null;
+      setState(() {
+        _folders.add(newFolder);
+        _cards.addAll(importedCards);
+      });
+      context.read<FlashcardController>().addImportedFolder(
+        newFolder,
+        importedCards,
+      );
       return null;
     } catch (e) {
       return 'Could not parse deck JSON: $e';
@@ -1130,7 +1111,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           folder: folder,
           totalCardCount: _cardsInFolder(folder.id).length,
           progressPercent: _folderProgressPercent(folder.id),
-          activeFilter: _activeDifficultyFilter,
           cards: deck,
           activeCardId: currentCard?.id,
           showExportedOwnerDifficulties: _showExportedOwnerDifficulties,
@@ -1141,17 +1121,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           },
           onViewAllTap: () {
             setState(() {
-              _showAllAnswersNumbered = false;
               _revealedCardIds.clear();
               _viewMode = AppViewMode.folderTileView;
             });
           },
           onSaveProgressTap: _saveProgress,
           onResetTap: () => _resetFolderProgress(folder.id),
-          onBlueFilterTap: () => _toggleDifficultyFilter(CardDifficulty.blue),
-          onPinkFilterTap: () => _toggleDifficultyFilter(CardDifficulty.pink),
           onSelectCard: (cardId) => setState(() => _activeCardId = cardId),
-          onCardSetDifficulty: _setCardDifficulty,
           onCardToggleMastered: _toggleCardMastered,
         );
       case AppViewMode.folderTileView:
@@ -1162,8 +1138,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           totalCardCount: _cardsInFolder(folder.id).length,
           cards: _activeFolderCards,
           progressPercent: _folderProgressPercent(folder.id),
-          activeFilter: _activeDifficultyFilter,
-          showAllAnswersNumbered: _showAllAnswersNumbered,
           revealedCardIds: _revealedCardIds,
           showExportedOwnerDifficulties: _showExportedOwnerDifficulties,
           onBackToSingleView: () {
@@ -1171,13 +1145,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           },
           onSaveProgressTap: _saveProgress,
           onResetTap: () => _resetFolderProgress(folder.id),
-          onBlueFilterTap: () => _toggleDifficultyFilter(CardDifficulty.blue),
-          onPinkFilterTap: () => _toggleDifficultyFilter(CardDifficulty.pink),
-          onToggleSeeAllAnswers: () {
-            setState(() {
-              _showAllAnswersNumbered = !_showAllAnswersNumbered;
-            });
-          },
           onToggleSingleCardAnswer: (cardId) {
             setState(() {
               if (_revealedCardIds.contains(cardId)) {
@@ -1189,7 +1156,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           },
           onEditCard: _editCardDialog,
           onDeleteCard: _deleteCard,
-          onCardSetDifficulty: _setCardDifficulty,
+          onCardToggleMastered: _toggleCardMastered,
         );
     }
   }

@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 
 import 'folders_and_flashcards.dart';
+import '../models/flashcard.dart';
+import '../models/study_folder.dart';
 import 'theme.dart';
 
 class FoldersAndUnsortedSidebarList extends StatelessWidget {
   final List<StudyFolder> folders;
   final String? activeFolderId;
-  final List<FlashcardItem> Function(String folderId) cardsInFolder;
-  final Map<String, List<FlashcardItem>> unsortedBySourceFile;
+  final List<Flashcard> Function(String folderId) cardsInFolder;
+  final Map<String, List<Flashcard>> unsortedBySourceFile;
   final Set<String> expandedSourceFiles;
   final ValueChanged<StudyFolder> onFolderTap;
   final VoidCallback onAddFolderTap;
   final ValueChanged<String> onToggleSourceFile;
   final void Function(String sourceFileName, String targetFolderId)
-      onMoveSourceGroupToFolder;
+  onMoveSourceGroupToFolder;
 
   const FoldersAndUnsortedSidebarList({
     required this.folders,
@@ -54,8 +56,11 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.borderStrong),
                     ),
-                    child: const Icon(Icons.add,
-                        size: 22, color: AppColors.textSecondary),
+                    child: const Icon(
+                      Icons.add,
+                      size: 22,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
               );
@@ -88,14 +93,17 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                       ),
                     ),
                     Text(
                       '$count ${count == 1 ? 'card' : 'cards'}',
-                      style:
-                          const TextStyle(fontSize: 11, color: AppColors.textTertiary),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textTertiary,
+                      ),
                     ),
                   ],
                 ),
@@ -168,15 +176,19 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
                     if (folders.isNotEmpty)
                       PopupMenuButton<String>(
                         tooltip: 'Move to folder',
-                        icon: const Icon(Icons.drive_file_move_outlined,
-                            size: 15),
+                        icon: const Icon(
+                          Icons.drive_file_move_outlined,
+                          size: 15,
+                        ),
                         onSelected: (targetFolderId) =>
                             onMoveSourceGroupToFolder(fileName, targetFolderId),
                         itemBuilder: (context) => folders
-                            .map((f) => PopupMenuItem<String>(
-                                  value: f.id,
-                                  child: Text('Move to ${f.name}'),
-                                ))
+                            .map(
+                              (f) => PopupMenuItem<String>(
+                                value: f.id,
+                                child: Text('Move to ${f.name}'),
+                              ),
+                            )
                             .toList(),
                       ),
                   ],
@@ -212,9 +224,9 @@ class FoldersAndUnsortedSidebarList extends StatelessWidget {
 
 class FolderFlashcardsSidebarList extends StatelessWidget {
   final StudyFolder folder;
-  final List<FlashcardItem> cards;
+  final List<Flashcard> cards;
   final String? selectedCardId;
-  final ValueChanged<FlashcardItem> onSelectCard;
+  final ValueChanged<Flashcard> onSelectCard;
 
   const FolderFlashcardsSidebarList({
     required this.folder,
@@ -267,8 +279,9 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color:
-                                isSelected ? AppColors.ink : AppColors.border,
+                            color: isSelected
+                                ? AppColors.ink
+                                : AppColors.border,
                           ),
                         ),
                         child: Row(
@@ -284,8 +297,11 @@ class FolderFlashcardsSidebarList extends StatelessWidget {
                               ),
                             ),
                             if (card.isMastered)
-                              const Icon(Icons.check_circle,
-                                  size: 14, color: AppColors.success),
+                              const Icon(
+                                Icons.check_circle,
+                                size: 14,
+                                color: AppColors.success,
+                              ),
                           ],
                         ),
                       ),
@@ -325,23 +341,29 @@ class _FolderPainter extends CustomPainter {
     final h = size.height;
     final r = w * 0.07;
 
-    final backColor =
-        isSelected ? const Color(0xFF5B86C9) : const Color(0xFFE3B954);
-    final frontColor =
-        isSelected ? const Color(0xFF82A6DD) : const Color(0xFFF3D27C);
+    final backColor = isSelected
+        ? const Color(0xFF5B86C9)
+        : const Color(0xFFE3B954);
+    final frontColor = isSelected
+        ? const Color(0xFF82A6DD)
+        : const Color(0xFFF3D27C);
 
     // Back panel with its tab
     final tab = Path()
-      ..addRRect(RRect.fromRectAndCorners(
-        Rect.fromLTWH(w * 0.04, h * 0.03, w * 0.38, h * 0.25),
-        topLeft: Radius.circular(r),
-        topRight: Radius.circular(r * 1.4),
-      ));
+      ..addRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(w * 0.04, h * 0.03, w * 0.38, h * 0.25),
+          topLeft: Radius.circular(r),
+          topRight: Radius.circular(r * 1.4),
+        ),
+      );
     final body = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.04, h * 0.14, w * 0.92, h * 0.80),
-        Radius.circular(r),
-      ));
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.04, h * 0.14, w * 0.92, h * 0.80),
+          Radius.circular(r),
+        ),
+      );
     canvas.drawPath(
       Path.combine(PathOperation.union, tab, body),
       Paint()..color = backColor,

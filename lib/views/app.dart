@@ -1,7 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'firebase_options.dart';
+import '../controllers/flashcard_controller.dart';
+import '../services/firebase_options.dart';
 import 'theme.dart';
 import 'workspace_screen.dart';
 
@@ -20,7 +22,10 @@ class FlashcardStudioApp extends StatelessWidget {
       title: 'FlashExtract',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      home: const WorkspaceScreen(),
+      home: ChangeNotifierProvider(
+        create: (_) => FlashcardController(),
+        child: const WorkspaceScreen(),
+      ),
     );
   }
 }

@@ -3,7 +3,8 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
-import 'folders_and_flashcards.dart';
+import '../models/flashcard.dart';
+import '../models/study_folder.dart';
 import 'theme.dart';
 
 class TopHeaderBar extends StatelessWidget {
@@ -72,9 +73,11 @@ class TopHeaderBar extends StatelessWidget {
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary,
               ),
-              items: const ['EN', 'ES', 'FIL']
-                  .map((l) => DropdownMenuItem(value: l, child: Text(l)))
-                  .toList(),
+              items: const [
+                'EN',
+                'ES',
+                'FIL',
+              ].map((l) => DropdownMenuItem(value: l, child: Text(l))).toList(),
               onChanged: onLangChanged,
             ),
           ),
@@ -86,8 +89,10 @@ class TopHeaderBar extends StatelessWidget {
                 backgroundColor: AppColors.ink,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(
@@ -135,8 +140,10 @@ class TopHeaderBar extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.ink,
                 side: const BorderSide(color: AppColors.border),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(
@@ -223,7 +230,9 @@ class MainHomeBody extends StatelessWidget {
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(10),
@@ -240,8 +249,11 @@ class MainHomeBody extends StatelessWidget {
                                     ),
                                   ),
                                   SizedBox(width: 6),
-                                  Icon(Icons.upload_outlined,
-                                      size: 14, color: AppColors.ink),
+                                  Icon(
+                                    Icons.upload_outlined,
+                                    size: 14,
+                                    color: AppColors.ink,
+                                  ),
                                 ],
                               ),
                             ),
@@ -284,26 +296,20 @@ class LearningProgressPanel extends StatelessWidget {
   final String folderName;
   final int totalCardCount;
   final double progressPercent;
-  final CardDifficulty activeFilter;
   final String primaryLabel;
   final VoidCallback onPrimaryTap;
   final VoidCallback onSaveProgressTap;
   final VoidCallback onResetTap;
-  final VoidCallback onBlueFilterTap;
-  final VoidCallback onPinkFilterTap;
 
   const LearningProgressPanel({
     super.key,
     required this.folderName,
     required this.totalCardCount,
     required this.progressPercent,
-    required this.activeFilter,
     required this.primaryLabel,
     required this.onPrimaryTap,
     required this.onSaveProgressTap,
     required this.onResetTap,
-    required this.onBlueFilterTap,
-    required this.onPinkFilterTap,
   });
 
   @override
@@ -350,8 +356,11 @@ class LearningProgressPanel extends StatelessWidget {
               IconButton(
                 tooltip: 'Reset progress',
                 onPressed: onResetTap,
-                icon: const Icon(Icons.restart_alt,
-                    size: 18, color: AppColors.textTertiary),
+                icon: const Icon(
+                  Icons.restart_alt,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
               ),
               const SizedBox(width: 6),
               SizedBox(
@@ -391,54 +400,19 @@ class LearningProgressPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            height: 96,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: 190,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _PanelButton(
-                          label: primaryLabel,
-                          onTap: onPrimaryTap,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: _PanelButton(
-                          label: 'Save Progress',
-                          onTap: onSaveProgressTap,
-                        ),
-                      ),
-                    ],
-                  ),
+          Row(
+            children: [
+              Expanded(
+                child: _PanelButton(label: primaryLabel, onTap: onPrimaryTap),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _PanelButton(
+                  label: 'Save Progress',
+                  onTap: onSaveProgressTap,
                 ),
-                const SizedBox(width: 24),
-                Expanded(
-                  child: _FilterBox(
-                    label: 'Easy',
-                    tint: AppColors.easyTint,
-                    accent: AppColors.easy,
-                    isSelected: activeFilter == CardDifficulty.blue,
-                    onTap: onBlueFilterTap,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _FilterBox(
-                    label: 'Hard',
-                    tint: AppColors.hardTint,
-                    accent: AppColors.hard,
-                    isSelected: activeFilter == CardDifficulty.pink,
-                    onTap: onPinkFilterTap,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
@@ -462,9 +436,7 @@ class _PanelButton extends StatelessWidget {
         elevation: 0,
         padding: EdgeInsets.zero,
         side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       child: Text(
         label,
@@ -474,112 +446,19 @@ class _PanelButton extends StatelessWidget {
   }
 }
 
-class _FilterBox extends StatelessWidget {
-  final String label;
-  final Color tint;
-  final Color accent;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _FilterBox({
-    required this.label,
-    required this.tint,
-    required this.accent,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: tint,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? accent : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.2,
-            color: accent,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DifficultyPill extends StatelessWidget {
-  final String label;
-  final Color tint;
-  final Color accent;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _DifficultyPill({
-    required this.label,
-    required this.tint,
-    required this.accent,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: 76,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: tint,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected ? accent : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: accent,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class FolderContentBody extends StatelessWidget {
   final StudyFolder folder;
   final int totalCardCount;
   final double progressPercent;
-  final CardDifficulty activeFilter;
 
-  final List<FlashcardItem> cards;
+  final List<Flashcard> cards;
   final String? activeCardId;
   final bool showExportedOwnerDifficulties;
   final VoidCallback onToggleExportedOwnerDifficulties;
   final VoidCallback onViewAllTap;
   final VoidCallback onSaveProgressTap;
   final VoidCallback onResetTap;
-  final VoidCallback onBlueFilterTap;
-  final VoidCallback onPinkFilterTap;
   final ValueChanged<String> onSelectCard;
-  final void Function(String cardId, CardDifficulty diff) onCardSetDifficulty;
   final ValueChanged<String> onCardToggleMastered;
 
   const FolderContentBody({
@@ -587,7 +466,6 @@ class FolderContentBody extends StatelessWidget {
     required this.folder,
     required this.totalCardCount,
     required this.progressPercent,
-    required this.activeFilter,
     required this.cards,
     required this.activeCardId,
     required this.showExportedOwnerDifficulties,
@@ -595,10 +473,7 @@ class FolderContentBody extends StatelessWidget {
     required this.onViewAllTap,
     required this.onSaveProgressTap,
     required this.onResetTap,
-    required this.onBlueFilterTap,
-    required this.onPinkFilterTap,
     required this.onSelectCard,
-    required this.onCardSetDifficulty,
     required this.onCardToggleMastered,
   });
 
@@ -614,13 +489,10 @@ class FolderContentBody extends StatelessWidget {
             folderName: folder.name,
             totalCardCount: totalCardCount,
             progressPercent: progressPercent,
-            activeFilter: activeFilter,
             primaryLabel: 'View All',
             onPrimaryTap: onViewAllTap,
             onSaveProgressTap: onSaveProgressTap,
             onResetTap: onResetTap,
-            onBlueFilterTap: onBlueFilterTap,
-            onPinkFilterTap: onPinkFilterTap,
           ),
         ),
         if (hasExportedFlags)
@@ -636,8 +508,10 @@ class FolderContentBody extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 FilterChip(
-                  label: const Text('Show Owner Hard',
-                      style: TextStyle(fontSize: 11)),
+                  label: const Text(
+                    'Show Owner Hard',
+                    style: TextStyle(fontSize: 11),
+                  ),
                   selected: showExportedOwnerDifficulties,
                   onSelected: (_) => onToggleExportedOwnerDifficulties(),
                 ),
@@ -651,7 +525,6 @@ class FolderContentBody extends StatelessWidget {
             activeCardId: activeCardId,
             showExportedOwnerDifficulties: showExportedOwnerDifficulties,
             onSelectCard: onSelectCard,
-            onCardSetDifficulty: onCardSetDifficulty,
             onCardToggleMastered: onCardToggleMastered,
           ),
         ),
@@ -661,11 +534,10 @@ class FolderContentBody extends StatelessWidget {
 }
 
 class FlashcardCarousel extends StatefulWidget {
-  final List<FlashcardItem> cards;
+  final List<Flashcard> cards;
   final String? activeCardId;
   final bool showExportedOwnerDifficulties;
   final ValueChanged<String> onSelectCard;
-  final void Function(String cardId, CardDifficulty diff) onCardSetDifficulty;
   final ValueChanged<String> onCardToggleMastered;
 
   const FlashcardCarousel({
@@ -674,7 +546,6 @@ class FlashcardCarousel extends StatefulWidget {
     required this.activeCardId,
     required this.showExportedOwnerDifficulties,
     required this.onSelectCard,
-    required this.onCardSetDifficulty,
     required this.onCardToggleMastered,
   });
 
@@ -738,8 +609,9 @@ class _FlashcardCarouselState extends State<FlashcardCarousel> {
   }
 
   void _step(int delta) {
-    final target =
-        (_indexOfActive() + delta).clamp(0, widget.cards.length - 1).toInt();
+    final target = (_indexOfActive() + delta)
+        .clamp(0, widget.cards.length - 1)
+        .toInt();
     if (target != _indexOfActive()) {
       widget.onSelectCard(widget.cards[target].id);
     }
@@ -783,8 +655,6 @@ class _FlashcardCarouselState extends State<FlashcardCarousel> {
                 showExportedOwnerDifficulties:
                     widget.showExportedOwnerDifficulties,
                 onSelect: () => widget.onSelectCard(card.id),
-                onSetDifficulty: (d) =>
-                    widget.onCardSetDifficulty(card.id, d),
                 onToggleMastered: () => widget.onCardToggleMastered(card.id),
               );
             },
@@ -795,14 +665,13 @@ class _FlashcardCarouselState extends State<FlashcardCarousel> {
   }
 }
 
-class _CarouselPage extends StatelessWidget {
+class _CarouselPage extends StatefulWidget {
   final PageController controller;
   final int index;
   final int total;
-  final FlashcardItem card;
+  final Flashcard card;
   final bool showExportedOwnerDifficulties;
   final VoidCallback onSelect;
-  final ValueChanged<CardDifficulty> onSetDifficulty;
   final VoidCallback onToggleMastered;
 
   const _CarouselPage({
@@ -812,22 +681,29 @@ class _CarouselPage extends StatelessWidget {
     required this.card,
     required this.showExportedOwnerDifficulties,
     required this.onSelect,
-    required this.onSetDifficulty,
     required this.onToggleMastered,
   });
 
   @override
+  State<_CarouselPage> createState() => _CarouselPageState();
+}
+
+class _CarouselPageState extends State<_CarouselPage> {
+  bool _showAnswer = false;
+
+  @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: controller,
+      animation: widget.controller,
       child: _buildCard(),
       builder: (context, child) {
-        var page = controller.initialPage.toDouble();
-        if (controller.hasClients && controller.position.haveDimensions) {
-          page = controller.page ?? page;
+        var page = widget.controller.initialPage.toDouble();
+        if (widget.controller.hasClients &&
+            widget.controller.position.haveDimensions) {
+          page = widget.controller.page ?? page;
         }
         // 0 = this card is centred, 1 = a full page away.
-        final distance = (page - index).abs().clamp(0.0, 1.0).toDouble();
+        final distance = (page - widget.index).abs().clamp(0.0, 1.0).toDouble();
         final isCurrent = distance < 0.5;
 
         return LayoutBuilder(
@@ -842,7 +718,7 @@ class _CarouselPage extends StatelessWidget {
                     ? child
                     : GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: onSelect,
+                        onTap: widget.onSelect,
                         child: AbsorbPointer(child: child),
                       ),
               ),
@@ -854,6 +730,7 @@ class _CarouselPage extends StatelessWidget {
   }
 
   Widget _buildCard() {
+    final card = widget.card;
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: _whiteCardDecoration(radius: 20),
@@ -862,104 +739,78 @@ class _CarouselPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              _DifficultyPill(
-                label: 'Easy',
-                tint: AppColors.easyTint,
-                accent: AppColors.easy,
-                isSelected: card.difficulty == CardDifficulty.blue,
-                onTap: () => onSetDifficulty(CardDifficulty.blue),
-              ),
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '${index + 1} / $total',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                    if (showExportedOwnerDifficulties &&
-                        card.exportedOwnerDifficult == true) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceAlt,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'Owner: Hard',
-                          style: TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+              const Spacer(),
+              Text(
+                '${widget.index + 1} / ${widget.total}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textTertiary,
                 ),
               ),
-              _DifficultyPill(
-                label: 'Hard',
-                tint: AppColors.hardTint,
-                accent: AppColors.hard,
-                isSelected: card.difficulty == CardDifficulty.pink,
-                onTap: () => onSetDifficulty(CardDifficulty.pink),
-              ),
+              const Spacer(),
             ],
           ),
           const SizedBox(height: 28),
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    card.question,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.3,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    card.answer,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      height: 1.55,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
+            child: InkWell(
+              onTap: () => setState(() => _showAnswer = !_showAnswer),
+              borderRadius: BorderRadius.circular(12),
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  transitionBuilder: (child, animation) {
+                    final turn = Tween(begin: 0.5, end: 1.0).animate(animation);
+                    return ScaleTransition(scale: turn, child: child);
+                  },
+                  child: _showAnswer
+                      ? SingleChildScrollView(
+                          key: const ValueKey('answer'),
+                          child: Text(
+                            card.answer,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              height: 1.55,
+                              color: AppColors.ink,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        )
+                      : Text(
+                          card.question,
+                          key: const ValueKey('question'),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.3,
+                            height: 1.3,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                ),
               ),
             ),
           ),
           Align(
             alignment: Alignment.bottomRight,
-            child: TextButton.icon(
-              onPressed: onToggleMastered,
-              style: TextButton.styleFrom(
-                foregroundColor: card.isMastered
-                    ? AppColors.success
-                    : AppColors.textSecondary,
-              ),
-              icon: Icon(
-                card.isMastered
-                    ? Icons.check_circle
-                    : Icons.radio_button_unchecked,
-                size: 16,
-              ),
-              label: Text(
-                card.isMastered ? 'Mastered' : 'Mark Mastered',
-                style:
-                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+            child: SizedBox(
+              width: 64,
+              height: 64,
+              child: FilledButton(
+                onPressed: widget.onToggleMastered,
+                style: FilledButton.styleFrom(
+                  backgroundColor: card.isMastered
+                      ? AppColors.success
+                      : AppColors.surfaceAlt,
+                  foregroundColor: card.isMastered
+                      ? Colors.white
+                      : AppColors.success,
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Icon(Icons.check, size: 34),
               ),
             ),
           ),
@@ -972,22 +823,17 @@ class _CarouselPage extends StatelessWidget {
 class FolderTileViewBody extends StatelessWidget {
   final StudyFolder folder;
   final int totalCardCount;
-  final List<FlashcardItem> cards;
+  final List<Flashcard> cards;
   final double progressPercent;
-  final CardDifficulty activeFilter;
-  final bool showAllAnswersNumbered;
   final Set<String> revealedCardIds;
   final bool showExportedOwnerDifficulties;
   final VoidCallback onBackToSingleView;
   final VoidCallback onSaveProgressTap;
   final VoidCallback onResetTap;
-  final VoidCallback onBlueFilterTap;
-  final VoidCallback onPinkFilterTap;
-  final VoidCallback onToggleSeeAllAnswers;
   final ValueChanged<String> onToggleSingleCardAnswer;
-  final ValueChanged<FlashcardItem> onEditCard;
+  final ValueChanged<Flashcard> onEditCard;
   final ValueChanged<String> onDeleteCard;
-  final void Function(String cardId, CardDifficulty diff) onCardSetDifficulty;
+  final ValueChanged<String> onCardToggleMastered;
 
   const FolderTileViewBody({
     super.key,
@@ -995,32 +841,16 @@ class FolderTileViewBody extends StatelessWidget {
     required this.totalCardCount,
     required this.cards,
     required this.progressPercent,
-    required this.activeFilter,
-    required this.showAllAnswersNumbered,
     required this.revealedCardIds,
     required this.showExportedOwnerDifficulties,
     required this.onBackToSingleView,
     required this.onSaveProgressTap,
     required this.onResetTap,
-    required this.onBlueFilterTap,
-    required this.onPinkFilterTap,
-    required this.onToggleSeeAllAnswers,
     required this.onToggleSingleCardAnswer,
     required this.onEditCard,
     required this.onDeleteCard,
-    required this.onCardSetDifficulty,
+    required this.onCardToggleMastered,
   });
-
-  String get _filterLabel {
-    switch (activeFilter) {
-      case CardDifficulty.blue:
-        return 'Easy cards (${cards.length})';
-      case CardDifficulty.pink:
-        return 'Hard cards (${cards.length})';
-      case CardDifficulty.none:
-        return 'All cards (${cards.length})';
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1033,27 +863,26 @@ class FolderTileViewBody extends StatelessWidget {
             folderName: folder.name,
             totalCardCount: totalCardCount,
             progressPercent: progressPercent,
-            activeFilter: activeFilter,
             primaryLabel: 'Start Practice',
             onPrimaryTap: onBackToSingleView,
             onSaveProgressTap: onSaveProgressTap,
             onResetTap: onResetTap,
-            onBlueFilterTap: onBlueFilterTap,
-            onPinkFilterTap: onPinkFilterTap,
           ),
           const SizedBox(height: 16),
           Row(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Text(
-                  _filterLabel,
+                  'All cards (${cards.length})',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
@@ -1062,39 +891,6 @@ class FolderTileViewBody extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              InkWell(
-                onTap: onToggleSeeAllAnswers,
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        showAllAnswersNumbered
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 16,
-                        color: AppColors.ink,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        showAllAnswersNumbered ? 'Hide Answers' : 'See Answers',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -1110,19 +906,18 @@ class FolderTileViewBody extends StatelessWidget {
             ),
             itemBuilder: (context, index) {
               final card = cards[index];
-              final isRevealed =
-                  showAllAnswersNumbered || revealedCardIds.contains(card.id);
+              final isRevealed = revealedCardIds.contains(card.id);
 
               return TileFlashcard(
                 indexNumber: index + 1,
                 card: card,
                 isAnswerVisible: isRevealed,
-                showNumberBadge: showAllAnswersNumbered,
+                showNumberBadge: false,
                 showExportedOwnerDifficulties: showExportedOwnerDifficulties,
                 onToggleAnswer: () => onToggleSingleCardAnswer(card.id),
                 onEdit: () => onEditCard(card),
                 onDelete: () => onDeleteCard(card.id),
-                onSetDifficulty: (d) => onCardSetDifficulty(card.id, d),
+                onToggleMastered: () => onCardToggleMastered(card.id),
               );
             },
           ),
@@ -1134,14 +929,14 @@ class FolderTileViewBody extends StatelessWidget {
 
 class TileFlashcard extends StatelessWidget {
   final int indexNumber;
-  final FlashcardItem card;
+  final Flashcard card;
   final bool isAnswerVisible;
   final bool showNumberBadge;
   final bool showExportedOwnerDifficulties;
   final VoidCallback onToggleAnswer;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
-  final ValueChanged<CardDifficulty> onSetDifficulty;
+  final VoidCallback onToggleMastered;
 
   const TileFlashcard({
     super.key,
@@ -1153,7 +948,7 @@ class TileFlashcard extends StatelessWidget {
     required this.onToggleAnswer,
     required this.onEdit,
     required this.onDelete,
-    required this.onSetDifficulty,
+    required this.onToggleMastered,
   });
 
   static const Duration _duration = Duration(milliseconds: 280);
@@ -1163,7 +958,8 @@ class TileFlashcard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final frontWidth = constraints.maxWidth * (isAnswerVisible ? 0.56 : 0.68);
+        final frontWidth =
+            constraints.maxWidth * (isAnswerVisible ? 0.56 : 0.68);
 
         return Stack(
           clipBehavior: Clip.none,
@@ -1184,8 +980,12 @@ class TileFlashcard extends StatelessWidget {
                     onTap: onToggleAnswer,
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
-                      padding:
-                          const EdgeInsets.fromLTRB(_overlap + 12, 10, 12, 10),
+                      padding: const EdgeInsets.fromLTRB(
+                        _overlap + 12,
+                        10,
+                        12,
+                        10,
+                      ),
                       decoration: _whiteCardDecoration(radius: 16)
                           .copyWith(color: AppColors.surface),
                       child: Column(
@@ -1195,7 +995,9 @@ class TileFlashcard extends StatelessWidget {
                               if (showNumberBadge)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 7, vertical: 2),
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: AppColors.ink,
                                     borderRadius: BorderRadius.circular(10),
@@ -1268,51 +1070,67 @@ class TileFlashcard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        DifficultyDot(difficulty: card.difficulty),
-                        const SizedBox(width: 6),
-                        if (showExportedOwnerDifficulties &&
-                            card.exportedOwnerDifficult == true)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceAlt,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              'Owner Hard',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.ink,
-                              ),
-                            ),
-                          ),
                         const Spacer(),
                         InkWell(
                           onTap: onEdit,
-                          child: const Icon(Icons.edit_outlined,
-                              size: 17, color: AppColors.textSecondary),
+                          child: const Icon(
+                            Icons.edit_outlined,
+                            size: 17,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         const SizedBox(width: 10),
                         InkWell(
                           onTap: onDelete,
-                          child: const Icon(Icons.delete_outline,
-                              size: 17, color: AppColors.textSecondary),
+                          child: const Icon(
+                            Icons.delete_outline,
+                            size: 17,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Expanded(
-                      child: Text(
-                        card.question,
-                        maxLines: 5,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          height: 1.35,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              card.question,
+                              maxLines: 5,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.bottomRight,
+                            child: SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: FilledButton(
+                                onPressed: onToggleMastered,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: card.isMastered
+                                      ? AppColors.success
+                                      : AppColors.surfaceAlt,
+                                  foregroundColor: card.isMastered
+                                      ? Colors.white
+                                      : AppColors.success,
+                                  padding: EdgeInsets.zero,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: const Icon(Icons.check, size: 26),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

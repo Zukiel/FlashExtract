@@ -1,8 +1,11 @@
 import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
-import 'parsed_document.dart';
+
+import '../../models/parsed_document.dart';
 import 'text_preprocessor.dart';
+
 import 'dart:ui';
 
 class PdfExtractionService {
@@ -20,7 +23,8 @@ class PdfExtractionService {
     final Uint8List bytes = await file.readAsBytes();
     return extractFromBytes(bytes, file.name);
   }
-/// Builds a lightweight PDF containing ONLY the flagged image-heavy pages
+
+  /// Builds a lightweight PDF containing ONLY the flagged image-heavy pages
   /// so we don't base64-encode and upload an entire 20-page file.
   Future<Uint8List> extractImagePagesAsPdf(
     Uint8List originalBytes,
@@ -39,8 +43,8 @@ class PdfExtractionService {
         subsetDoc.pageSettings.size = sourcePage.size;
         subsetDoc.pageSettings.orientation =
             sourcePage.size.width > sourcePage.size.height
-                ? PdfPageOrientation.landscape
-                : PdfPageOrientation.portrait;
+            ? PdfPageOrientation.landscape
+            : PdfPageOrientation.portrait;
 
         final PdfPage newPage = subsetDoc.pages.add();
         newPage.graphics.drawPdfTemplate(template, Offset.zero);
@@ -55,8 +59,12 @@ class PdfExtractionService {
 
     return Uint8List.fromList(savedBytes);
   }
+
   /// Pure extraction method that flags both full-scan PDFs and mixed diagram pages
-  Future<ParsedDocument> extractFromBytes(Uint8List bytes, String fileName) async {
+  Future<ParsedDocument> extractFromBytes(
+    Uint8List bytes,
+    String fileName,
+  ) async {
     final PdfDocument document = PdfDocument(inputBytes: bytes);
     final int pageCount = document.pages.count;
     final PdfTextExtractor extractor = PdfTextExtractor(document);
@@ -65,7 +73,10 @@ class PdfExtractionService {
     final List<int> imageHeavyPages = [];
 
     for (int i = 0; i < pageCount; i++) {
-      final String pageText = extractor.extractText(startPageIndex: i, endPageIndex: i);
+      final String pageText = extractor.extractText(
+        startPageIndex: i,
+        endPageIndex: i,
+      );
 
       // Record 1-indexed page numbers that appear to be scans or image-only diagrams
       if (pageText.trim().length < 50) {
@@ -93,6 +104,7 @@ class PdfExtractionService {
       pageCount: pageCount,
     );
   }
+
   /// Picks one or more PDF files on Web and extracts/cleans their text
   Future<List<ParsedDocument>> pickAndExtractMultiplePdfs() async {
     final List<PlatformFile> files = await FilePicker.pickFiles(

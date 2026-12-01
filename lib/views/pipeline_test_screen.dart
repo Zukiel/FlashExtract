@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../models/question_answer.dart';
 import '../services/ai_service.dart';
-import '../services/document_parser/parsed_document.dart';
+import '../models/parsed_document.dart';
 import '../services/document_parser/pdf_extraction_service.dart';
 
 class PipelineTestScreen extends StatefulWidget {
@@ -52,7 +53,9 @@ class _PipelineTestScreenState extends State<PipelineTestScreen> {
       setState(() {
         for (final doc in newDocs) {
           // Avoid duplicate filenames in the queue
-          final alreadyExists = _queuedDocs.any((d) => d.fileName == doc.fileName);
+          final alreadyExists = _queuedDocs.any(
+            (d) => d.fileName == doc.fileName,
+          );
           if (!alreadyExists) {
             _queuedDocs.add(doc);
           }
@@ -169,12 +172,17 @@ class _PipelineTestScreenState extends State<PipelineTestScreen> {
                       : const Icon(Icons.note_add),
                   label: const Text('Add PDFs'),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
-                  onPressed: (isBusy || _queuedDocs.isEmpty) ? null : _generateFlashcards,
+                  onPressed: (isBusy || _queuedDocs.isEmpty)
+                      ? null
+                      : _generateFlashcards,
                   icon: _isGenerating
                       ? const SizedBox(
                           width: 16,
@@ -182,9 +190,14 @@ class _PipelineTestScreenState extends State<PipelineTestScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.auto_awesome),
-                  label: Text(_isGenerating ? 'Generating...' : 'Generate Deck'),
+                  label: Text(
+                    _isGenerating ? 'Generating...' : 'Generate Deck',
+                  ),
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
                   ),
                 ),
               ],
@@ -205,7 +218,8 @@ class _PipelineTestScreenState extends State<PipelineTestScreen> {
                     value: _targetCardCount,
                     min: 5,
                     max: 50,
-                    divisions: 9, // Steps of 5: 5, 10, 15, 20, 25, 30, 35, 40, 45, 50
+                    divisions:
+                        9, // Steps of 5: 5, 10, 15, 20, 25, 30, 35, 40, 45, 50
                     label: '${_targetCardCount.round()} cards',
                     onChanged: isBusy
                         ? null
@@ -219,16 +233,22 @@ class _PipelineTestScreenState extends State<PipelineTestScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _error != null ? Colors.red.shade50 : Colors.blue.shade50,
+                color: _error != null
+                    ? Colors.red.shade50
+                    : Colors.blue.shade50,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: _error != null ? Colors.red.shade300 : Colors.blue.shade200,
+                  color: _error != null
+                      ? Colors.red.shade300
+                      : Colors.blue.shade200,
                 ),
               ),
               child: Text(
                 _error ?? _statusMessage,
                 style: TextStyle(
-                  color: _error != null ? Colors.red.shade900 : Colors.blue.shade900,
+                  color: _error != null
+                      ? Colors.red.shade900
+                      : Colors.blue.shade900,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -258,9 +278,13 @@ class _PipelineTestScreenState extends State<PipelineTestScreen> {
                   final doc = _queuedDocs[index];
                   return InputChip(
                     avatar: Icon(
-                      doc.requiresVisionFallback ? Icons.image_search : Icons.picture_as_pdf,
+                      doc.requiresVisionFallback
+                          ? Icons.image_search
+                          : Icons.picture_as_pdf,
                       size: 18,
-                      color: doc.requiresVisionFallback ? Colors.orange : Colors.red,
+                      color: doc.requiresVisionFallback
+                          ? Colors.orange
+                          : Colors.red,
                     ),
                     label: Text(
                       '${doc.fileName} (${doc.pageCount}p • ${doc.requiresVisionFallback ? "Vision" : "${doc.chunks.length} chunk"})',
@@ -335,7 +359,9 @@ class _FlippableTestCardState extends State<_FlippableTestCard> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: _showAnswer ? Colors.green.shade800 : Colors.blue.shade800,
+                      color: _showAnswer
+                          ? Colors.green.shade800
+                          : Colors.blue.shade800,
                     ),
                   ),
                   const Icon(Icons.flip, size: 18, color: Colors.grey),

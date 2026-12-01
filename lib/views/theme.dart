@@ -43,7 +43,12 @@ ThemeData buildAppTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
     fontFamily: 'Inter',
-    fontFamilyFallback: const ['SF Pro Text', 'Helvetica Neue', 'Roboto', 'Arial'],
+    fontFamilyFallback: const [
+      'SF Pro Text',
+      'Helvetica Neue',
+      'Roboto',
+      'Arial',
+    ],
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     hoverColor: AppColors.ink.withValues(alpha: 0.04),
@@ -51,7 +56,9 @@ ThemeData buildAppTheme() {
     iconTheme: const IconThemeData(color: AppColors.textSecondary),
   );
 
-  final shape12 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  final shape12 = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(12),
+  );
 
   return base.copyWith(
     textTheme: base.textTheme.apply(

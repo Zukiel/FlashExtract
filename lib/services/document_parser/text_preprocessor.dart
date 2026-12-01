@@ -6,9 +6,9 @@ class TextPreprocessor {
 
     // 2. Remove common slide artifacts (e.g., "Page 1 of 20", standalone slide numbers)
     cleaned = cleaned.replaceAll(
-  RegExp(r'page\s+\d+\s+of\s+\d+', caseSensitive: false),
-  '',
-);
+      RegExp(r'page\s+\d+\s+of\s+\d+', caseSensitive: false),
+      '',
+    );
     cleaned = cleaned.replaceAll(RegExp(r'^\s*\d+\s*$', multiLine: true), '');
 
     // 3. Collapse multiple spaces and excessive newlines

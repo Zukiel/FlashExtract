@@ -1,9 +1,10 @@
 import 'dart:convert';
-import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
 import '../models/question_answer.dart';
-import 'document_parser/parsed_document.dart';
+import '../models/parsed_document.dart';
 import 'document_parser/pdf_extraction_service.dart';
 
 class AiService {
@@ -37,11 +38,16 @@ class AiService {
     if (docs.isEmpty) return [];
 
     final List<QuestionAnswer> allCards = [];
-    final int cardsPerDoc = (targetTotalCards / docs.length).ceil().clamp(3, 50);
+    final int cardsPerDoc = (targetTotalCards / docs.length).ceil().clamp(
+      3,
+      50,
+    );
 
     for (int d = 0; d < docs.length; d++) {
       final doc = docs[d];
-      onProgress?.call('Processing "${doc.fileName}" (${d + 1}/${docs.length})...');
+      onProgress?.call(
+        'Processing "${doc.fileName}" (${d + 1}/${docs.length})...',
+      );
 
       // Route 1: Scan-heavy PDF -> Full document Vision pass
       if (doc.requiresVisionFallback) {
@@ -78,10 +84,8 @@ class AiService {
         onProgress?.call(
           'Extracting ${doc.imageHeavyPageNumbers.length} image page(s) from "${doc.fileName}"...',
         );
-        final Uint8List imageOnlyPdfBytes = await _pdfHelper.extractImagePagesAsPdf(
-          doc.rawBytes,
-          doc.imageHeavyPageNumbers,
-        );
+        final Uint8List imageOnlyPdfBytes = await _pdfHelper
+            .extractImagePagesAsPdf(doc.rawBytes, doc.imageHeavyPageNumbers);
 
         final diagramCards = await _callGeminiMultimodal(
           pdfBytes: imageOnlyPdfBytes,
@@ -148,7 +152,8 @@ class AiService {
     String textChunk, {
     required int cardCount,
   }) async {
-    final prompt = '''
+    final prompt =
+        '''
 Generate exactly $cardCount high-impact active-recall Q&A flashcards covering distinct concepts from the lecture text below.
 Keep each question and answer concise (1-2 sentences max).
 
@@ -160,9 +165,9 @@ $textChunk
       'contents': [
         {
           'parts': [
-            {'text': prompt}
-          ]
-        }
+            {'text': prompt},
+          ],
+        },
       ],
       'generationConfig': _buildGenerationConfig(),
     });
@@ -175,7 +180,8 @@ $textChunk
   }) async {
     final String base64Pdf = base64Encode(pdfBytes);
 
-    final prompt = '''
+    final prompt =
+        '''
 $instruction
 Keep each question and answer concise (1-2 sentences max).
 ''';
@@ -189,10 +195,10 @@ Keep each question and answer concise (1-2 sentences max).
               'inline_data': {
                 'mime_type': 'application/pdf',
                 'data': base64Pdf,
-              }
-            }
-          ]
-        }
+              },
+            },
+          ],
+        },
       ],
       'generationConfig': _buildGenerationConfig(),
     });
@@ -210,10 +216,14 @@ Keep each question and answer concise (1-2 sentences max).
       );
 
       if (response.statusCode == 429) {
-        throw Exception('Free API rate limit reached. Wait 30 seconds and try again.');
+        throw Exception(
+          'Free API rate limit reached. Wait 30 seconds and try again.',
+        );
       }
       if (response.statusCode != 200) {
-        throw Exception('Gemini API Error (${response.statusCode}): ${response.body}');
+        throw Exception(
+          'Gemini API Error (${response.statusCode}): ${response.body}',
+        );
       }
 
       final decoded = jsonDecode(response.body);
