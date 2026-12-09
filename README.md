@@ -1,11 +1,6 @@
 project name should be 
 > flash_extract
 
-
-
-dont forget to do 
-> flutter pub add provider
-
 ## Generate flashcards
 
 The workspace upload action accepts multiple PDFs and sends them through the
